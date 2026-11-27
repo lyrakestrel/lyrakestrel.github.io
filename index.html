@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lyra · Minecraft builds, animations &amp; plugins</title>
+<meta name="description" content="Lyra (kestreldev) builds, animates and codes Minecraft worlds: spawns, lobbies, maps, cinematic trailers and Paper/Folia plugins. Commissions open.">
+<meta property="og:title" content="Lyra · Minecraft builds, animations & plugins">
+<meta property="og:description" content="Spawns, lobbies, maps, cinematic trailers and Paper/Folia plugins. Commissions open.">
+<meta property="og:image" content="avatar.png">
+<meta name="theme-color" content="#F6CFDB">
+<link rel="icon" href="avatar.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Figtree:wght@400;500;600&family=Silkscreen&display=swap" rel="stylesheet">
+<style>
+:root{
+  --petal:#F6CFDB; --petal-2:#F0B9CB; --petal-3:#FBE4EB;
+  --blossom:#D9567F; --blossom-deep:#B83A63;
+  --plum:#2E1621; --plum-2:#5A2E40; --plum-3:#7A4459;
+  --leaf:#4E8F3E; --leaf-soft:#8CC06A;
+  --ease-out:cubic-bezier(.23,1,.32,1);
+  --ease-io:cubic-bezier(.77,0,.175,1);
+  --step:clamp(4.5rem,9vw,8rem);
+  --gut:max(1.25rem,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+a,button{touch-action:manipulation}
+button,.btn,.handle,.replay{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+section{scroll-margin-top:72px}
+body{background:var(--petal);color:var(--plum);font:500 1.0625rem/1.6 Figtree,system-ui,sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+::selection{background:var(--plum);color:var(--petal)}
+::-webkit-scrollbar{width:12px}
+::-webkit-scrollbar-track{background:var(--petal-2)}
+::-webkit-scrollbar-thumb{background:var(--plum-2);border:3px solid var(--petal-2)}
+html{scrollbar-color:var(--plum-2) var(--petal-2)}
+a{color:inherit;text-underline-offset:.22em;text-decoration-thickness:2px}
+:focus-visible{outline:3px solid var(--blossom-deep);outline-offset:4px}
+img{display:block;max-width:100%}
+.wrap{width:min(1200px,100% - 2*var(--gut));margin-inline:auto}
+.px{font-family:Silkscreen,monospace;font-size:.78rem;letter-spacing:.04em;text-transform:uppercase}
+h1,h2,h3{font-family:"Bricolage Grotesque",sans-serif;line-height:.95;letter-spacing:-.035em;text-wrap:balance}
+
+/* ---------- nav ---------- */
+.nav{position:fixed;inset:0 0 auto;z-index:20;padding-top:env(safe-area-inset-top,0px);transition:background-color .3s ease,box-shadow .3s ease}
+.nav.solid{background:color-mix(in srgb,var(--petal) 92%,transparent);box-shadow:0 6px 20px -14px rgba(46,22,33,.5)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;height:68px}
+.brand{display:flex;align-items:center;gap:.7rem;text-decoration:none;font-weight:600}
+.brand img{width:36px;height:36px;image-rendering:pixelated;border-radius:8px}
+.brand small{display:block;color:var(--plum-3);font-weight:500;font-size:.8rem;line-height:1}
+.nav ul{display:flex;gap:1.8rem;list-style:none}
+.nav ul a{text-decoration:none;font-weight:600;position:relative}
+.nav ul a::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:3px;background:var(--blossom);transform:scaleX(0);transform-origin:left;transition:transform .25s var(--ease-out)}
+.nav ul a:focus-visible::after{transform:scaleX(1)}
+@media (hover:hover) and (pointer:fine){.nav ul a:hover::after{transform:scaleX(1)}}
+@media (max-width:720px){.nav ul{display:none}}
+
+/* ---------- buttons ---------- */
+.btn{--bg:var(--plum);--fg:var(--petal);display:inline-flex;align-items:center;gap:.6rem;padding:.95rem 1.4rem;background:var(--bg);color:var(--fg);border:0;font:600 1rem Figtree,sans-serif;text-decoration:none;cursor:pointer;position:relative;border-radius:4px;
+  box-shadow:0 10px 24px -12px rgba(46,22,33,.7);transition:transform .22s var(--ease-out),box-shadow .22s var(--ease-out),background-color .2s ease,color .2s ease}
+.btn.ghost{--bg:transparent;--fg:var(--plum);box-shadow:inset 0 0 0 2px var(--plum)}
+@media (hover:hover) and (pointer:fine){
+  .btn:hover{transform:translateY(-3px);box-shadow:0 18px 30px -14px rgba(46,22,33,.75)}
+  .btn.ghost:hover{--bg:var(--plum);--fg:var(--petal)}
+}
+.btn:active{transform:scale(.97);transition-duration:.1s}
+.btn svg{width:20px;height:20px;flex:none}
+.btn .done{display:none}
+.btn.copied .label-main{display:none}.btn.copied .done{display:inline}
+
+/* ---------- hero ---------- */
+.hero{min-height:100svh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:2rem;padding-top:68px;position:relative}
+.hero-copy{padding-block:3rem;position:relative;z-index:2}
+.status{display:inline-flex;align-items:center;gap:.6rem;color:var(--plum-2);margin-bottom:1.6rem}
+.status i{width:12px;height:12px;background:var(--leaf);position:relative;flex:none}
+.status i::after{content:"";position:absolute;inset:0;background:var(--leaf);animation:ping 2.2s var(--ease-out) infinite}
+@keyframes ping{0%{transform:scale(1);opacity:.55}70%,100%{transform:scale(3);opacity:0}}
+.hero h1{font-size:clamp(4.5rem,13vw,10.5rem);font-weight:800;letter-spacing:-.04em;line-height:.82}
+.hero h1 .tld{display:block;font-size:.26em;letter-spacing:-.02em;font-weight:600;color:var(--blossom-deep);margin-top:.5em;line-height:1.05}
+.hero p.lede{max-width:34ch;margin-top:1.4rem;font-size:1.18rem;color:var(--plum-2)}
+.hero .actions{display:flex;flex-wrap:wrap;gap:.8rem;margin-top:2.2rem}
+.stage{position:relative;height:min(78svh,760px);align-self:stretch;display:flex;align-items:center}
+.stage canvas{width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y}
+.stage .replay{position:absolute;right:0;bottom:2rem;background:none;border:0;color:var(--plum-2);cursor:pointer;display:flex;gap:.5rem;align-items:center;padding:.8rem .6rem;min-height:44px;transition:color .15s ease,transform .1s var(--ease-out)}
+.stage .replay:active{transform:scale(.96)}
+.stage .replay[hidden]{display:none}
+@media (hover:hover) and (pointer:fine){.stage .replay:hover{color:var(--plum)}}
+.stage .replay svg{width:16px;height:16px}
+.scrollcue{position:absolute;left:0;bottom:1.6rem;display:flex;align-items:center;gap:.6rem;color:var(--plum-3)}
+.scrollcue span{width:10px;height:10px;background:var(--plum-3);animation:drop 1.8s var(--ease-out) infinite}
+@keyframes drop{0%{transform:translateY(-8px);opacity:0}40%{opacity:1}100%{transform:translateY(10px);opacity:0}}
+@media (max-width:900px){
+  .hero{grid-template-columns:1fr;min-height:auto;padding-bottom:2rem}
+  .stage{height:62vw;min-height:300px;order:-1;margin-top:1rem}
+  .hero-copy{padding-top:0}
+  .scrollcue{display:none}
+}
+
+/* ---------- reveal (visible by default; JS opts in) ---------- */
+.js .rv{opacity:0;transform:translateY(20px);filter:blur(4px);transition:opacity .7s var(--ease-out),transform .7s var(--ease-out),filter .5s var(--ease-out);transition-delay:var(--d,0s)}
+.js .rv.in{opacity:1;transform:none;filter:none}
+.js .stack{clip-path:inset(0 100% 0 0);transition:clip-path .8s steps(9,end)}
+.js .stack.in{clip-path:inset(0 0 0 0)}
+
+/* ---------- section heads ---------- */
+section{position:relative}
+.sec{padding-block:var(--step)}
+.sec-head{display:flex;justify-content:space-between;align-items:end;gap:2rem;margin-bottom:clamp(2.5rem,5vw,4rem);flex-wrap:wrap}
+.sec-head h2{font-size:clamp(2.6rem,6.4vw,5.4rem);font-weight:800;max-width:14ch}
+.sec-head p{max-width:38ch;color:var(--plum-2)}
+
+/* ---------- crafts ---------- */
+.crafts{border-top:3px solid var(--plum)}
+.craft{display:grid;grid-template-columns:140px minmax(0,1.1fr) minmax(0,1fr);gap:clamp(1.5rem,4vw,3.5rem);padding-block:clamp(2rem,4vw,3.2rem);border-bottom:3px solid var(--plum);align-items:start;position:relative}
+.craft::before{content:"";position:absolute;inset:0;background:var(--petal-3);transform:scaleY(0);transform-origin:bottom;transition:transform .45s var(--ease-out);z-index:-1}
+@media (hover:hover) and (pointer:fine){.craft:hover::before{transform:scaleY(1)}}
+.craft canvas{width:140px;height:140px}
+.craft h3{font-size:clamp(2.2rem,4.6vw,3.6rem);font-weight:800}
+.craft h3 + p{margin-top:.9rem;color:var(--plum-2);max-width:40ch}
+.craft ul{list-style:none;display:grid;gap:.15rem}
+.craft li{display:flex;gap:.8rem;align-items:baseline;padding:.55rem 0;border-bottom:1.5px dashed color-mix(in srgb,var(--plum) 30%,transparent)}
+.craft li::before{content:"";width:8px;height:8px;background:var(--blossom);flex:none;transform:translateY(-2px)}
+.craft .made{margin-top:1rem;color:var(--plum-3)}
+@media (max-width:820px){.craft{grid-template-columns:96px 1fr}.craft canvas{width:96px;height:96px}.craft > div:last-child{grid-column:1/-1}}
+
+/* ---------- shelf ---------- */
+.shelf{display:grid;grid-template-columns:1.35fr 1fr;grid-template-rows:auto auto;gap:1.2rem}
+.slot{position:relative;background:var(--plum);color:var(--petal);overflow:hidden;border-radius:6px;min-height:280px;display:flex;flex-direction:column;justify-content:space-between;padding:1.4rem}
+.slot:first-child{grid-row:span 2;min-height:580px}
+.slot .grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--c,14),1fr);opacity:.9}
+.slot .grid b{background:var(--blossom);opacity:0;animation:place 6s var(--ease-out) infinite;animation-delay:var(--t)}
+.slot.off .grid b{animation-play-state:paused}
+@keyframes place{0%,8%{opacity:0;transform:translateY(-30%)}16%,78%{opacity:var(--o,.5);transform:none}92%,100%{opacity:0}}
+.slot .tag{position:relative;display:flex;justify-content:space-between;align-items:center;gap:1rem}
+.slot .tag span{background:var(--petal);color:var(--plum);padding:.35rem .6rem}
+.slot h3{position:relative;font-size:clamp(1.8rem,3.2vw,2.8rem);font-weight:800;max-width:12ch}
+.slot p{position:relative;color:var(--petal-2);max-width:36ch;margin-top:.5rem;font-size:.98rem}
+.slot .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(46,22,33,.15),rgba(46,22,33,.85) 85%)}
+@media (max-width:820px){.shelf{grid-template-columns:1fr}.slot:first-child{grid-row:auto;min-height:380px}}
+
+/* ---------- process (plum band) ---------- */
+.band{background:var(--plum);color:var(--petal)}
+.band .sec-head p{color:var(--petal-2)}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;position:relative;counter-reset:s}
+.steps::before{content:"";position:absolute;left:0;right:0;top:26px;height:3px;background:var(--plum-2)}
+.steps .bar{position:absolute;left:0;right:0;top:26px;height:3px;background:var(--blossom);transform:scaleX(0);transform-origin:left;transition:transform .2s linear}
+.step{padding-right:1.6rem;position:relative}
+.step .blk{width:22px;height:22px;margin-top:16px;background:var(--plum-2);display:grid;place-items:center;position:relative;transition:background .5s var(--ease-out),transform .5s var(--ease-out)}
+.step.lit .blk{background:var(--blossom);transform:scale(1.35)}
+.step h3{font-size:1.7rem;font-weight:700;margin-top:1.6rem}
+.step p{color:var(--petal-2);margin-top:.6rem;font-size:.98rem;max-width:30ch}
+@media (max-width:820px){.steps{grid-template-columns:1fr 1fr;row-gap:2.4rem}.steps::before,.steps .bar{display:none}}
+@media (max-width:480px){.steps{grid-template-columns:1fr}}
+
+/* ---------- toolkit marquee ---------- */
+.marquee{overflow:hidden;border-block:3px solid var(--plum);padding-block:1.1rem;background:var(--petal-2)}
+.marquee .track{display:flex;gap:3rem;width:max-content;animation:slide 36s linear infinite}
+@media (hover:hover) and (pointer:fine){.marquee:hover .track{animation-play-state:paused}}
+.marquee.off .track{animation-play-state:paused}
+.marquee span{font-family:"Bricolage Grotesque";font-weight:800;font-size:clamp(1.6rem,3vw,2.4rem);letter-spacing:-.02em;display:flex;align-items:center;gap:3rem;white-space:nowrap}
+.marquee span::after{content:"";width:14px;height:14px;background:var(--blossom)}
+@keyframes slide{to{transform:translateX(-50%)}}
+
+/* ---------- contact ---------- */
+.contact{padding-block:var(--step) calc(var(--step)*.6)}
+.contact h2{font-size:clamp(3.4rem,11vw,9.5rem);font-weight:800;letter-spacing:-.045em;line-height:.85;max-width:11ch}
+.contact .row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:2.5rem;margin-top:3rem;align-items:start}
+.contact .row > p{font-size:1.2rem;color:var(--plum-2);max-width:38ch}
+.handles{display:grid;gap:.8rem}
+.handle{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1.1rem 1.2rem;background:var(--petal-3);border-radius:6px;text-decoration:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%;
+  box-shadow:0 8px 20px -16px rgba(46,22,33,.6);transition:transform .22s var(--ease-out),box-shadow .22s var(--ease-out),background-color .2s ease}
+@media (hover:hover) and (pointer:fine){.handle:hover{transform:translateX(6px);background:#fff4f7;box-shadow:0 14px 28px -18px rgba(46,22,33,.7)}}
+.handle:active{transform:scale(.98);transition-duration:.1s}
+.handle .who{display:flex;align-items:center;gap:.9rem}
+.handle svg{width:26px;height:26px;flex:none}
+.handle strong{display:block;font-size:1.15rem}
+.handle small{color:var(--plum-3)}
+.handle .act{color:var(--blossom-deep)}
+@media (max-width:820px){.contact .row{grid-template-columns:1fr}}
+footer{border-top:3px solid var(--plum);padding-block:1.6rem calc(1.6rem + env(safe-area-inset-bottom,0px));color:var(--plum-2);font-size:.9rem}
+footer .wrap{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+
+.toast{position:fixed;left:50%;bottom:calc(1.5rem + env(safe-area-inset-bottom,0px));width:max-content;max-width:calc(100vw - 2*var(--gut));text-wrap:balance;text-align:center;transform:translate(-50%,calc(100% + 2rem + env(safe-area-inset-bottom,0px)));opacity:0;background:var(--plum);color:var(--petal);padding:.8rem 1.2rem;border-radius:4px;transition:transform .2s ease-in-out,opacity .2s ease;z-index:50;box-shadow:0 14px 30px -14px rgba(46,22,33,.8);pointer-events:none}
+.toast.show{transform:translate(-50%,0);opacity:1;transition:transform .35s var(--ease-out),opacity .2s ease}
+
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .status i::after,.scrollcue span,.marquee .track{animation:none}
+  .slot .grid b{animation:none;opacity:var(--o,.5)}
+  .js .rv{transform:none;filter:none;transition:opacity .4s ease;transition-delay:var(--d,0s)}
+  .js .stack{clip-path:none;opacity:0;transition:opacity .4s ease}
+  .js .stack.in{opacity:1}
+  .btn,.handle,.craft::before,.nav ul a::after,.steps .bar,.step .blk{transition-property:opacity,background-color,color,box-shadow}
+  .btn:hover,.btn:active,.handle:hover,.handle:active,.step.lit .blk{transform:none}
+  .toast,.toast.show{transform:translate(-50%,0);transition:opacity .2s ease}
+}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js')</script>
+
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Lyra, back to top">
+      <img src="avatar.png" alt="" width="36" height="36">
+      <span>Lyra<small>kestreldev</small></span>
+    </a>
+    <nav aria-label="Main"><ul>
+      <li><a href="#crafts">Services</a></li>
+      <li><a href="#work">Work</a></li>
+      <li><a href="#process">Process</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul></nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="wrap hero">
+    <div class="hero-copy">
+      <p class="status px"><i aria-hidden="true"></i>Commissions open</p>
+      <h1 class="stack">Lyra<span class="tld">builds, animates &amp; codes Minecraft worlds.</span></h1>
+      <p class="lede rv" style="--d:.25s">Spawns and maps placed block by block. Cinematics that make a server feel alive. Plugins that hold up when the player count climbs.</p>
+      <div class="actions rv" style="--d:.4s">
+        <a class="btn" href="#contact">Start a commission
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 10h11M11 5l5 5-5 5"/></svg></a>
+        <button class="btn ghost" data-copy="kestreldev" type="button">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18 18 0 0 0-5.6 0L8.6 3a19.5 19.5 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18a19.7 19.7 0 0 0 6 3l1.3-2.1a12.8 12.8 0 0 1-2-1l.5-.4a14 14 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.6 19.6 0 0 0 6-3c.5-5.1-.8-9.6-3.6-13.6ZM8 15.3c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>
+          <span class="label-main">Discord: kestreldev</span><span class="done">Copied to clipboard</span></button>
+      </div>
+      <p class="scrollcue px" aria-hidden="true"><span></span>Scroll</p>
+    </div>
+    <div class="stage">
+      <canvas id="island" role="img" aria-label="An animated voxel island with a cherry blossom tree being built block by block"></canvas>
+      <button class="replay px" id="replay" type="button">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.7-4M2 2v3.5h3.5"/></svg>Replay build</button>
+    </div>
+  </section>
+
+  <section id="crafts" class="sec wrap">
+    <div class="sec-head">
+      <h2 class="stack">Three crafts, one workshop.</h2>
+      <p class="rv">Most servers hire a builder, an editor and a developer separately. I cover all three, so the build, the trailer and the plugin speak the same language.</p>
+    </div>
+    <div class="crafts">
+      <article class="craft rv">
+        <canvas data-mini="build" aria-hidden="true"></canvas>
+        <div>
+          <h3>Builds</h3>
+          <p>Spaces players remember: readable layouts, strong silhouettes and detail that rewards a second look.</p>
+        </div>
+        <div>
+          <ul><li>Spawns &amp; hubs</li><li>Lobbies &amp; waiting rooms</li><li>Maps &amp; arenas</li><li>Showcase &amp; decor builds</li></ul>
+          <p class="made px">Delivered as schematic or world file</p>
+        </div>
+      </article>
+      <article class="craft rv">
+        <canvas data-mini="anim" aria-hidden="true"></canvas>
+        <div>
+          <h3>Animations</h3>
+          <p>Cinematic shots with real camera work, natural motion and Minecraft sound design. No stiff fly-throughs.</p>
+        </div>
+        <div>
+          <ul><li>Server trailers</li><li>Build showcases</li><li>Short clips for socials</li><li>Character scenes</li></ul>
+          <p class="made px">Made in-game with the BBS mod</p>
+        </div>
+      </article>
+      <article class="craft rv">
+        <canvas data-mini="code" aria-hidden="true"></canvas>
+        <div>
+          <h3>Plugins</h3>
+          <p>Custom features written for Paper and Folia, with clean configs and performance treated as a feature.</p>
+        </div>
+        <div>
+          <ul><li>Custom gameplay features</li><li>Server utilities &amp; tools</li><li>Folia-ready threading</li><li>Readable, documented configs</li></ul>
+          <p class="made px">Java · Paper · Folia</p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <div class="marquee" aria-hidden="true"><div class="track">
+    <span>Spawns</span><span>Cinematics</span><span>Paper plugins</span><span>Lobbies</span><span>Server trailers</span><span>Folia</span><span>Maps</span><span>BBS animation</span>
+    <span>Spawns</span><span>Cinematics</span><span>Paper plugins</span><span>Lobbies</span><span>Server trailers</span><span>Folia</span><span>Maps</span><span>BBS animation</span>
+  </div></div>
+
+  <section id="work" class="sec wrap">
+    <div class="sec-head">
+      <h2 class="stack">On the build plate.</h2>
+      <p class="rv">The first showcase pieces are being built right now. This shelf fills up as each one is finished, so check back soon.</p>
+    </div>
+    <div class="shelf">
+      <article class="slot rv"><div class="grid" data-cells="14x10"></div><div class="shade"></div>
+        <div class="tag px"><span>Build</span>In progress</div>
+        <div><h3>Spawn showcase</h3><p>A full spawn build, shown from blockout to final detail.</p></div></article>
+      <article class="slot rv" style="--d:.1s"><div class="grid" data-cells="12x6"></div><div class="shade"></div>
+        <div class="tag px"><span>Animation</span>In progress</div>
+        <div><h3>Showreel</h3><p>A short reel of camera styles and effects.</p></div></article>
+      <article class="slot rv" style="--d:.2s"><div class="grid" data-cells="12x6"></div><div class="shade"></div>
+        <div class="tag px"><span>Plugin</span>In progress</div>
+        <div><h3>Open-source tools</h3><p>Small Paper utilities, published on GitHub.</p></div></article>
+    </div>
+  </section>
+
+  <section id="process" class="band">
+    <div class="sec wrap">
+      <div class="sec-head">
+        <h2 class="stack">How a commission runs.</h2>
+        <p class="rv">Clear steps, progress you can see, and no surprises at delivery.</p>
+      </div>
+      <div class="steps" id="steps">
+        <div class="bar"></div>
+        <div class="step"><div class="blk" aria-hidden="true"></div>
+          <h3>Brief</h3><p>We talk on Discord. You share references, size, style and deadline, and get a quote.</p></div>
+        <div class="step"><div class="blk" aria-hidden="true"></div>
+          <h3>Blockout</h3><p>A rough version of the shape, shot or feature, approved before any detailing starts.</p></div>
+        <div class="step"><div class="blk" aria-hidden="true"></div>
+          <h3>Detail</h3><p>Texture, lighting and polish, with progress updates along the way.</p></div>
+        <div class="step"><div class="blk" aria-hidden="true"></div>
+          <h3>Delivery</h3><p>Final files, help getting them onto your server, and a round of revisions.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="contact" class="contact wrap">
+    <h2 class="stack">Got a world in mind?</h2>
+    <div class="row">
+      <p class="rv">Send a message with what you are planning: a spawn, a trailer, a plugin, or all three. Every request gets a reply on Discord.</p>
+      <div class="handles rv" style="--d:.15s">
+        <button class="handle" data-copy="kestreldev" type="button">
+          <span class="who"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18 18 0 0 0-5.6 0L8.6 3a19.5 19.5 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18a19.7 19.7 0 0 0 6 3l1.3-2.1a12.8 12.8 0 0 1-2-1l.5-.4a14 14 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.6 19.6 0 0 0 6-3c.5-5.1-.8-9.6-3.6-13.6ZM8 15.3c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>
+            <span><strong>kestreldev</strong><small>Discord · best way to reach me</small></span></span>
+          <span class="act px">Copy</span></button>
+        <a class="handle" href="https://builtbybit.com/members/kestreldev.1008242/" target="_blank" rel="noopener">
+          <span class="who"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 12l9-5M12 12v10M12 12L3 7"/></svg>
+            <span><strong>kestreldev</strong><small>BuiltByBit</small></span></span>
+          <span class="act px">Visit</span></a>
+        <a class="handle" href="https://github.com/lyrakestrel" target="_blank" rel="noopener">
+          <span class="who"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.9 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5Z"/></svg>
+            <span><strong>lyrakestrel</strong><small>GitHub · plugins &amp; code</small></span></span>
+          <span class="act px">Visit</span></a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap"><span>© 2026 Lyra · kestreldev</span><span>Not an official Minecraft product. Not affiliated with Mojang or Microsoft.</span></div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DPR_MAX = Math.min(window.devicePixelRatio || 1, 2);
+
+/* ---------- seeded rng ---------- */
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+/* ---------- block palette: [top, left, right] ---------- */
+const TYPES = {
+  grass:['#8CC06A','#7A5236','#5E3E28'], dirt:['#8A5A3B','#7A5236','#5E3E28'], stone:['#9A8F95','#7E747A','#615960'],
+  log:['#B07A5A','#4A2A35','#3A2029'], leaf:['#F6B3C8','#E58BA8','#C96D8E'], leaf2:['#F9C8D7','#EE9DB7','#D27C9B'],
+  water:['#7FB6E8','#5E95CC','#4A7DB3'], path:['#C9A77A','#A98458','#8C6B45'], lamp:['#FFE6A8','#F2C66B','#D9A64A'],
+  cam:['#5A2E40','#45202F','#2E1621'], lens:['#9FD3F0','#6FB0D6','#4E8FB8'], cmd:['#E07A9C','#C25A7F','#9E4265'], cmd2:['#F6CFDB','#E9AFC3','#D592AB'],
+  plank:['#D9A37A','#B9845C','#986846'], roof:['#B83A63','#962D50','#74223E']
+};
+const spriteCache = new Map();
+function sprite(type,a){
+  const key=type+a; if(spriteCache.has(key))return spriteCache.get(key);
+  const c=document.createElement('canvas'); c.width=Math.ceil(2*a)+2; c.height=Math.ceil(2*a)+2;
+  const g=c.getContext('2d'); const [T,L,R]=TYPES[type]; const ox=a+1, oy=a/2+1; const r=rng(type.length*97+a|0);
+  const faces=[
+    [T,[[0,-a/2],[a,0],[0,a/2],[-a,0]]],
+    [L,[[-a,0],[0,a/2],[0,a*1.5],[-a,a]]],
+    [R,[[0,a/2],[a,0],[a,a],[0,a*1.5]]]
+  ];
+  for(const [col,pts] of faces){
+    g.save(); g.beginPath(); pts.forEach(([x,y],i)=>i?g.lineTo(ox+x,oy+y):g.moveTo(ox+x,oy+y)); g.closePath();
+    g.fillStyle=col; g.fill(); g.clip();
+    const s=Math.max(2,a/4.5);
+    for(let i=0;i<26;i++){ g.fillStyle=r()<.5?'rgba(255,255,255,.10)':'rgba(46,22,33,.10)'; g.fillRect(ox-a+r()*2*a,oy-a/2+r()*2*a,s,s); }
+    if(type==='grass'&&col===L||type==='grass'&&col===R){ g.fillStyle='#7DB25C'; g.beginPath(); pts.forEach(([x,y],i)=>i?g.lineTo(ox+x,oy+y):g.moveTo(ox+x,oy+y)); g.fill(); g.globalCompositeOperation='destination-over'; }
+    g.restore();
+  }
+  if(type==='grass'){ // grass band on sides
+    g.save(); g.fillStyle=TYPES.grass[1];
+    g.beginPath(); g.moveTo(ox-a,oy+a*.28); g.lineTo(ox,oy+a*.78); g.lineTo(ox,oy+a*1.5); g.lineTo(ox-a,oy+a); g.closePath(); g.fill();
+    g.fillStyle=TYPES.grass[2];
+    g.beginPath(); g.moveTo(ox,oy+a*.78); g.lineTo(ox+a,oy+a*.28); g.lineTo(ox+a,oy+a); g.lineTo(ox,oy+a*1.5); g.closePath(); g.fill();
+    g.restore();
+  }
+  g.strokeStyle='rgba(46,22,33,.18)'; g.lineWidth=1;
+  g.beginPath(); g.moveTo(ox-a,oy); g.lineTo(ox,oy+a/2); g.lineTo(ox+a,oy); g.moveTo(ox,oy+a/2); g.lineTo(ox,oy+a*1.5); g.stroke();
+  const o={c,ox,oy}; spriteCache.set(key,o); return o;
+}
+
+/* ---------- scene builders ---------- */
+function islandBlocks(){
+  const r=rng(7), B=[], has=new Set(), add=(x,y,z,t)=>{const k=x+','+y+','+z; if(has.has(k))return; has.add(k); B.push({x,y,z,t});};
+  const C=5;
+  for(let x=0;x<=10;x++)for(let z=0;z<=10;z++){
+    const d=Math.hypot(x-C,z-C)+ (r()-.5)*.8;
+    if(d<5.3){ const pond=(x>=1&&x<=3&&z>=6&&z<=8&&Math.hypot(x-2,z-7)<1.5);
+      const path=(!pond && (Math.abs(x-z)<1 && x>5));
+      add(x,0,z,pond?'water':path?'path':'grass'); }
+    if(d<4.6) add(x,-1,z,'dirt');
+    if(d<3.5) add(x,-2,z,'stone');
+    if(d<2.2) add(x,-3,z,'stone');
+    if(d<1.1) add(x,-4,z,'stone');
+  }
+  for(let y=1;y<=5;y++) add(C,y,C,'log');
+  add(C+1,4,C,'log'); add(C,4,C-1,'log');
+  for(let x=1;x<=9;x++)for(let y=5;y<=8;y++)for(let z=1;z<=9;z++){
+    const e=((x-C)/3.6)**2+((y-6.4)/1.9)**2+((z-C)/3.6)**2;
+    if(e<1 && r()>.06) add(x,y,z,r()<.35?'leaf2':'leaf');
+  }
+  for(let i=0;i<14;i++){const x=2+Math.floor(r()*7), z=2+Math.floor(r()*7); if(Math.hypot(x-C,z-C)>2.2) add(x,4,z,'leaf2');}
+  add(8,1,3,'lamp'); add(3,1,2,'lamp');
+  return B;
+}
+function miniBlocks(kind){
+  const B=[];const add=(x,y,z,t)=>B.push({x,y,z,t});
+  if(kind==='build'){
+    for(let x=0;x<3;x++)for(let z=0;z<3;z++){add(x,0,z,'plank');}
+    for(let y=1;y<=2;y++){for(let x=0;x<3;x++)for(let z=0;z<3;z++) if(x!==1||z!==1) add(x,y,z, (x===1&&z===2&&y===1)?'cam':'plank');}
+    for(let x=0;x<3;x++)for(let z=0;z<3;z++) add(x,3,z,'roof'); add(1,4,1,'roof');
+  } else if(kind==='anim'){
+    add(1,0,1,'cam'); add(1,1,1,'cam'); add(0,2,1,'cam'); add(1,2,1,'cam'); add(2,2,1,'cam'); add(0,2,0,'cam'); add(1,2,0,'cam'); add(2,2,0,'cam'); add(1,2,2,'lens'); add(0,3,0,'cmd'); add(2,3,0,'cmd');
+  } else {
+    for(let x=0;x<2;x++)for(let y=0;y<2;y++)for(let z=0;z<2;z++) add(x,y,z,(x+y+z)%2?'cmd':'cmd2');
+  }
+  return B;
+}
+
+/* ---------- renderer ---------- */
+function scene(canvas,blocks,opt){
+  const g=canvas.getContext('2d'); let W,H,a,cx,cy; let t0=performance.now(); let petals=[]; const pr=rng(3);
+  const order=[...blocks].map((b,i)=>({...b,k:b.y*100+((b.x*7+b.z*13)%17)+i*.001})).sort((p,q)=>p.k-q.k);
+  order.forEach((b,i)=>b.start=opt.stagger*i);
+  const draw=[...order].sort((p,q)=>(p.x+p.y+p.z)-(q.x+q.y+q.z)||p.y-q.y);
+  const total=order.length*opt.stagger+opt.fall;
+  let bounds; {let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9; for(const b of blocks){const sx=b.x-b.z, sy=(b.x+b.z)/2-b.y; mnx=Math.min(mnx,sx);mxx=Math.max(mxx,sx);mny=Math.min(mny,sy);mxy=Math.max(mxy,sy);} bounds={mnx,mxx,mny,mxy};}
+  let mx=0,my=0,tmx=0,tmy=0, drag=0, dragX=null;
+  let DPR=1;
+  function size(){
+    const r=canvas.getBoundingClientRect(); W=r.width; H=r.height; if(!W||!H) return;
+    // cap the backing store at ~2.4M px so big hero canvases stay inside the frame budget
+    DPR=Math.max(1,Math.min(DPR_MAX, Math.sqrt(2.4e6/(W*H))));
+    canvas.width=Math.round(W*DPR); canvas.height=Math.round(H*DPR);
+    const spanX=bounds.mxx-bounds.mnx+2, spanY=bounds.mxy-bounds.mny+2.5;
+    a=Math.min(W/spanX, H/(spanY*1.0))*(opt.fill||.92)*DPR; a=Math.floor(a);
+    cx=W*DPR/2-((bounds.mnx+bounds.mxx)/2)*a; cy=H*DPR/2-((bounds.mny+bounds.mxy)/2)*a-a*.3;
+    kick();
+  }
+  if(opt.interactive && !reduce){
+    const end=()=>{dragX=null;canvas.style.cursor='grab'};
+    canvas.addEventListener('pointermove',e=>{const r=canvas.getBoundingClientRect(); if(e.pointerType==='mouse'){tmx=(e.clientX-r.left)/r.width-.5; tmy=(e.clientY-r.top)/r.height-.5;} if(dragX!==null){drag+=(e.clientX-dragX)*.4; dragX=e.clientX;}});
+    canvas.addEventListener('pointerleave',()=>{tmx=tmy=0;});
+    canvas.addEventListener('pointerdown',e=>{dragX=e.clientX;canvas.style.cursor='grabbing'; try{canvas.setPointerCapture(e.pointerId)}catch(_){} });
+    canvas.addEventListener('pointerup',end); canvas.addEventListener('pointercancel',end);
+  }
+  const bounce=t=>{const c=1.4;t=Math.min(1,t);return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2)};
+  // single rAF loop: runs only while on screen and the tab is visible; reduced motion draws one still frame
+  let visible=false, raf=0;
+  function kick(){ if(!raf && visible && !document.hidden) raf=requestAnimationFrame(frame); }
+  new IntersectionObserver(([e])=>{visible=e.isIntersecting; kick();}).observe(canvas);
+  document.addEventListener('visibilitychange',kick);
+  new ResizeObserver(size).observe(canvas); size();
+  function frame(now){
+    raf=0;
+    if(!visible || document.hidden) return;
+    const t=reduce?1e9:now-t0;
+    mx+=(tmx-mx)*.06; my+=(tmy-my)*.06; drag*=.92;
+    g.clearRect(0,0,canvas.width,canvas.height);
+    const bob=opt.bob&&!reduce?Math.sin(now/1400)*a*.12:0;
+    const offX=mx*a*1.2+drag*DPR, offY=my*a*.8+bob;
+    // soft ground shadow
+    if(opt.shadow){ const done=Math.min(1,t/total); g.save(); g.globalAlpha=.18*done; g.fillStyle='#2E1621'; g.beginPath();
+      g.ellipse(cx+offX*.4, cy+(bounds.mxy+2.4)*a-bob*.5, a*3.4*(1-bob/a*.15), a*.7,0,0,Math.PI*2); g.fill(); g.restore(); }
+    for(const b of draw){
+      const lt=(t-b.start)/opt.fall; if(lt<=0) continue;
+      const p=bounce(lt), drop=(1-p)*a*7, alpha=Math.min(1,lt*3);
+      const s=sprite(b.t,a);
+      const sx=cx+(b.x-b.z)*a+offX, sy=cy+((b.x+b.z)/2-b.y)*a-drop+offY;
+      g.globalAlpha=alpha; g.drawImage(s.c,sx-s.ox,sy-s.oy);
+    }
+    g.globalAlpha=1;
+    if(opt.petals && t>total*.7 && !reduce){
+      if(petals.length<38 && pr()<.25){ const lx=1+pr()*8, lz=1+pr()*8; petals.push({x:cx+(lx-lz)*a, y:cy+((lx+lz)/2-6)*a, vx:-(.2+pr()*.5)*DPR, vy:(.35+pr()*.5)*DPR, r:pr()*6, s:(2+pr()*3)*DPR, life:0}); }
+      for(const p of petals){ p.life++; p.x+=p.vx+Math.sin((p.life+p.r*40)/30)*.6*DPR; p.y+=p.vy; p.r+=.04;
+        g.save(); g.translate(p.x+offX,p.y+offY); g.rotate(p.r); g.globalAlpha=Math.max(0,1-p.life/420); g.fillStyle=p.s>3.5*DPR?'#F6B3C8':'#E58BA8'; g.fillRect(-p.s/2,-p.s/2,p.s,p.s*.7); g.restore(); }
+      petals=petals.filter(p=>p.life<420 && p.y<canvas.height+20);
+    }
+    if(reduce) return; // still frame; redrawn only on resize / re-entry
+    raf=requestAnimationFrame(frame);
+  }
+  return {
+    replay(){ if(reduce) return; t0=performance.now(); petals=[]; kick(); },
+    done(){ return performance.now()-t0>total; }
+  };
+}
+
+const island=scene(document.getElementById('island'),islandBlocks(),{stagger:9,fall:520,interactive:true,shadow:true,petals:true,bob:true,fill:.95});
+const replayBtn=document.getElementById('replay');
+if(reduce) replayBtn.hidden=true; else replayBtn.addEventListener('click',()=>island.replay());
+document.querySelectorAll('canvas[data-mini]').forEach(c=>{
+  const s=scene(c,miniBlocks(c.dataset.mini),{stagger:60,fall:500,bob:true,fill:.8});
+  // mouse only (a tap would fire this too); don't restart a build that's still landing
+  c.closest('.craft').addEventListener('pointerenter',e=>{ if(e.pointerType==='mouse' && s.done()) s.replay(); });
+});
+
+/* ---------- shelf block grids ---------- */
+document.querySelectorAll('.grid[data-cells]').forEach((el,n)=>{
+  const [c,r]=el.dataset.cells.split('x').map(Number); el.style.setProperty('--c',c); const R=rng(11+n);
+  for(let i=0;i<c*r;i++){const b=document.createElement('b'); const row=Math.floor(i/c);
+    b.style.setProperty('--t',((r-row)*0.18+R()*1.4).toFixed(2)+'s'); b.style.setProperty('--o',(.12+R()*.55).toFixed(2));
+    if(R()<.12) b.style.background='#F6CFDB'; el.appendChild(b);}
+});
+
+/* ---------- reveals ---------- */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15,rootMargin:'0px 0px -8% 0px'});
+document.querySelectorAll('.rv,.stack').forEach(el=>io.observe(el));
+
+/* ---------- nav + process progress ---------- */
+const nav=document.getElementById('nav'), steps=document.getElementById('steps'), bar=steps.querySelector('.bar'), stepEls=[...steps.querySelectorAll('.step')];
+let ticking=false;
+function onScroll(){
+  ticking=false;
+  nav.classList.toggle('solid',scrollY>20);
+  const r=steps.getBoundingClientRect(), vh=innerHeight;
+  const p=Math.max(0,Math.min(1,(vh*.85-r.top)/(r.height+vh*.35)));
+  bar.style.transform=`scaleX(${p.toFixed(4)})`; stepEls.forEach((s,i)=>s.classList.toggle('lit',p>=i/stepEls.length+.02));
+}
+addEventListener('scroll',()=>{ if(!ticking){ticking=true; requestAnimationFrame(onScroll);} },{passive:true}); onScroll();
+
+/* ---------- pause CSS loops while offscreen ---------- */
+const offIO=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('off',!e.isIntersecting)));
+document.querySelectorAll('.slot,.marquee').forEach(el=>offIO.observe(el));
+
+/* ---------- copy ---------- */
+const toast=document.getElementById('toast'); let tt;
+document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{
+  const v=b.dataset.copy; let ok=true;
+  try{await navigator.clipboard.writeText(v)}catch(e){ok=false}
+  toast.textContent=ok?`Copied "${v}". Add me on Discord.`:`Discord username: ${v}`;
+  toast.classList.add('show'); b.classList.add('copied'); clearTimeout(tt);
+  tt=setTimeout(()=>{toast.classList.remove('show'); b.classList.remove('copied')},2600);
+}));
+})();
+</script>
+</body>
+</html>
