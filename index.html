@@ -1,1079 +1,161 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Lyra · Minecraft builds, animations &amp; plugins</title>
-<meta name="description" content="Lyra (kestreldev) builds, animates and codes Minecraft worlds: spawns, lobbies, maps, cinematic trailers and Paper/Folia plugins. Commissions open.">
-<meta property="og:title" content="Lyra · Minecraft builds, animations & plugins">
-<meta property="og:description" content="Spawns, lobbies, maps, cinematic trailers and Paper/Folia plugins. Commissions open.">
-<meta property="og:image" content="avatar.png">
-<meta name="theme-color" content="#F6CFDB">
-<link rel="icon" href="avatar.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Figtree:wght@400;500;600&family=Silkscreen&display=swap" rel="stylesheet">
-<script>
-(function(){var d=document.documentElement;d.classList.add('js');
-try{if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!sessionStorage.getItem('lyra-boot')){d.classList.add('booting');sessionStorage.setItem('lyra-boot','1')}}catch(e){}})();
-</script>
-<style>
-:root{
-  --petal:#F6CFDB; --petal-2:#F0B9CB; --petal-3:#FBE4EB;
-  --blossom:#D9567F; --blossom-deep:#B83A63;
-  --plum:#2E1621; --plum-2:#5A2E40; --plum-3:#7A4459;
-  --leaf:#4E8F3E; --leaf-soft:#8CC06A;
-  --dusk-sky:#F3B49E;
-  --ease-out:cubic-bezier(.16,1,.3,1);
-  --ease-io:cubic-bezier(.77,0,.175,1);
-  --step:clamp(4.5rem,9vw,8rem);
-  --gut:max(1.25rem,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
-}
-*{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
-a,button{touch-action:manipulation}
-button,.btn,.handle{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-section{scroll-margin-top:72px;position:relative}
-body{background:var(--petal);color:var(--plum);font:500 1.0625rem/1.6 Figtree,system-ui,sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
-main{overflow-x:clip}
-::selection{background:var(--plum);color:var(--petal)}
-::-webkit-scrollbar{width:12px}
-::-webkit-scrollbar-track{background:var(--petal-2)}
-::-webkit-scrollbar-thumb{background:var(--plum-2);border:3px solid var(--petal-2)}
-html{scrollbar-color:var(--plum-2) var(--petal-2)}
-a{color:inherit;text-underline-offset:.22em;text-decoration-thickness:2px}
-:focus-visible{outline:3px solid var(--blossom-deep);outline-offset:4px}
-img{display:block;max-width:100%}
-canvas{display:block}
-.wrap{width:min(1200px,100% - 2*var(--gut));margin-inline:auto}
-.px{font-family:Silkscreen,monospace;font-size:.78rem;letter-spacing:.04em;text-transform:uppercase}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-h1,h2,h3{font-family:"Bricolage Grotesque",sans-serif;line-height:.95;letter-spacing:-.035em;text-wrap:balance}
-
-/* ---------- boot: "Generating world" (first visit per session only) ---------- */
-.boot{position:fixed;inset:0;z-index:100;background:var(--plum);color:var(--petal);display:none;place-items:center;cursor:pointer}
-.booting .boot{display:grid;animation:boot-failsafe .3s 1.6s forwards}
-@keyframes boot-failsafe{to{opacity:0;visibility:hidden}}
-.boot.out{opacity:0;transition:opacity .3s ease;pointer-events:none}
-.boot-map{display:grid;grid-template-columns:repeat(9,14px);gap:2px;justify-content:center}
-.boot-map b{width:14px;height:14px;background:var(--plum-2);animation:gen .18s steps(2,end) forwards;animation-delay:var(--t)}
-@keyframes gen{to{background:var(--c)}}
-.boot p{margin-top:1.4rem;text-align:center}
-.boot-bar{width:220px;height:12px;border:2px solid var(--petal-2);margin:1rem auto 0;padding:2px}
-.boot-bar i{display:block;height:100%;background:var(--leaf-soft);transform:scaleX(0);transform-origin:left;transition:transform .25s var(--ease-out)}
-.boot .skip{color:var(--petal-2);font-size:.62rem;margin-top:2.2rem}
-
-/* ---------- nav + XP bar ---------- */
-.nav{position:fixed;inset:0 0 auto;z-index:20;padding-top:env(safe-area-inset-top,0px);transition:background-color .3s ease,box-shadow .3s ease}
-.nav.solid{background:color-mix(in srgb,var(--petal) 94%,transparent);box-shadow:0 6px 20px -14px rgba(46,22,33,.5)}
-.nav .wrap{display:flex;align-items:center;justify-content:space-between;height:68px}
-.brand{display:flex;align-items:center;gap:.7rem;text-decoration:none;font-weight:600}
-.brand img{width:36px;height:36px;image-rendering:pixelated;border-radius:8px;transition:transform .3s var(--ease-out)}
-@media (hover:hover) and (pointer:fine){.brand:hover img{transform:rotate(-8deg) scale(1.08)}}
-.brand small{display:block;color:var(--plum-3);font-weight:500;font-size:.8rem;line-height:1}
-.nav ul{display:flex;gap:1.8rem;list-style:none}
-.nav ul a{text-decoration:none;font-weight:600;position:relative}
-.nav ul a::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:3px;background:var(--blossom);transform:scaleX(0);transform-origin:left;transition:transform .25s var(--ease-out)}
-.nav ul a:focus-visible::after,.nav ul a.here::after{transform:scaleX(1)}
-@media (hover:hover) and (pointer:fine){.nav ul a:hover::after{transform:scaleX(1)}}
-@media (max-width:720px){.nav ul{display:none}}
-.xp{position:absolute;left:0;right:0;bottom:-7px;height:7px;background:var(--plum);opacity:0;transition:opacity .3s ease;pointer-events:none}
-.nav.solid .xp{opacity:1}
-.xp i{position:absolute;inset:1px;background:var(--leaf-soft);transform:scaleX(0);transform-origin:left}
-.xp .seg{position:absolute;inset:0;display:flex;justify-content:space-evenly}
-.xp .seg b{width:2px;background:var(--plum)}
-
-/* ---------- block-selection outline ---------- */
-#sel{position:fixed;left:0;top:0;z-index:45;pointer-events:none;border:2px solid rgba(46,22,33,.85);opacity:0;transition:opacity .12s ease}
-#sel.on{opacity:1}
-#sel.glide{transition:opacity .12s ease,transform .18s var(--ease-out),width .18s var(--ease-out),height .18s var(--ease-out)}
-#sel::before{content:"";position:absolute;inset:-2px;border:2px solid rgba(246,207,219,.55);transform:translate(2px,2px);z-index:-1}
-
-/* ---------- buttons ---------- */
-.btn{--bg:var(--plum);--fg:var(--petal);display:inline-flex;align-items:center;gap:.6rem;padding:.95rem 1.4rem;background:var(--bg);color:var(--fg);border:0;font:600 1rem Figtree,sans-serif;text-decoration:none;cursor:pointer;position:relative;border-radius:4px;
-  box-shadow:0 10px 24px -12px rgba(46,22,33,.7);transition:transform .22s var(--ease-out),translate .35s var(--ease-out),box-shadow .22s var(--ease-out),background-color .2s ease,color .2s ease}
-.btn.ghost{--bg:transparent;--fg:var(--plum);box-shadow:inset 0 0 0 2px var(--plum)}
-.btn svg{width:20px;height:20px;flex:none;transition:transform .25s var(--ease-out)}
-@media (hover:hover) and (pointer:fine){
-  .btn:hover{transform:translateY(-3px);box-shadow:0 18px 30px -14px rgba(46,22,33,.75)}
-  .btn.ghost:hover{--bg:var(--plum);--fg:var(--petal)}
-  .btn:hover svg.arrow{transform:translateX(4px)}
-}
-.btn:active{transform:scale(.97);transition-duration:.1s}
-.btn .done{display:none}
-.btn.copied .label-main{display:none}.btn.copied .done{display:inline}
-.orb{position:fixed;width:9px;height:9px;z-index:60;pointer-events:none;background:var(--leaf-soft);border:2px solid rgba(46,22,33,.35)}
-
-/* ---------- hero (pinned on large screens; camera + daylight follow scroll) ---------- */
-.hero-pin{--dusk:0;position:relative}
-.hero-pin::before{content:"";position:absolute;inset:0 0 auto;height:100svh;background:linear-gradient(180deg,var(--dusk-sky),rgba(243,180,158,0) 85%);opacity:calc(var(--dusk)*.85);pointer-events:none}
-.hero-pin.pinned{height:175svh}
-.hero-pin.pinned::before{position:sticky;display:block;top:0;margin-bottom:-100svh}
-.hero{min-height:100svh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:2rem;padding-top:68px;position:relative}
-.hero-pin.pinned .hero{position:sticky;top:0;height:100svh;min-height:0}
-.hero-copy{padding-block:3rem;position:relative;z-index:2}
-.status{display:inline-flex;align-items:center;gap:.6rem;color:var(--plum-2);margin-top:1.6rem}
-.status i{width:12px;height:12px;background:var(--leaf);position:relative;flex:none}
-.status i::after{content:"";position:absolute;inset:0;background:var(--leaf);animation:ping 2.2s var(--ease-out) infinite}
-@keyframes ping{0%{transform:scale(1);opacity:.55}70%,100%{transform:scale(3);opacity:0}}
-.hero h1{font-size:clamp(4.5rem,13vw,10.5rem);font-weight:800;letter-spacing:-.04em;line-height:.82}
-.hero h1 .tld{display:block;font-size:.26em;letter-spacing:-.02em;font-weight:600;color:var(--blossom-deep);margin-top:.5em;line-height:1.05}
-.hero p.lede{max-width:34ch;margin-top:1.4rem;font-size:1.18rem;color:var(--plum-2)}
-.hero .actions{display:flex;flex-wrap:wrap;gap:.8rem;margin-top:2.2rem}
-.stage{position:relative;height:min(78svh,760px);align-self:center;display:flex;align-items:center}
-.stage canvas{width:100%;height:100%;cursor:grab;touch-action:pan-y}
-.stage canvas[hidden]{display:none}
-.stage .loading{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;transition:opacity .4s ease}
-.stage .loading b{width:14px;height:14px;background:var(--plum-3);animation:blink 1s steps(2,end) infinite}
-.stage.ready .loading{opacity:0}
-@keyframes blink{50%{opacity:.25}}
-.scrollcue{position:absolute;left:0;bottom:1.6rem;display:flex;align-items:center;gap:.6rem;color:var(--plum-3)}
-.scrollcue span{width:10px;height:10px;background:var(--plum-3);animation:drop 1.8s var(--ease-out) infinite}
-@keyframes drop{0%{transform:translateY(-8px);opacity:0}40%{opacity:1}100%{transform:translateY(10px);opacity:0}}
-@media (max-width:900px){
-  .hero{grid-template-columns:1fr;min-height:auto;padding-bottom:2rem}
-  .stage{height:66vw;min-height:300px;order:-1;margin-top:1rem}
-  .hero-copy{padding-top:0}
-  .scrollcue{display:none}
-}
-
-/* ---------- reveals (visible by default; JS opts in) ---------- */
-.js .rv{opacity:0;transform:translateY(20px);filter:blur(4px);transition:opacity .7s var(--ease-out),transform .7s var(--ease-out),filter .5s var(--ease-out);transition-delay:var(--d,0s)}
-.js .rv.in{opacity:1;transform:none;filter:none}
-/* headings assemble letter by letter: each glyph lands as a blossom block that breaks into the letter */
-.asm .w{display:inline-block;white-space:nowrap}
-.asm .ch{display:inline-block;position:relative}
-.js .asm .ch{opacity:0}
-.js .asm .ch::before{content:"";position:absolute;inset:.14em -.015em .02em;background:var(--blossom);transform-origin:50% 100%}
-.js .asm.in .ch{animation:ch-drop .42s var(--ease-out) forwards;animation-delay:calc(var(--i)*28ms)}
-.js .asm.in .ch::before{animation:ch-break .5s forwards;animation-delay:calc(var(--i)*28ms)}
-@keyframes ch-drop{0%{opacity:0;transform:translateY(-.55em)}35%{opacity:1}70%{transform:translateY(.03em)}100%{opacity:1;transform:none}}
-@keyframes ch-break{0%,52%{transform:scale(1);animation-timing-function:steps(4,end)}100%{transform:scale(0)}}
-
-/* ---------- section heads ---------- */
-.sec{padding-block:var(--step)}
-.sec-head{display:flex;justify-content:space-between;align-items:end;gap:2rem;margin-bottom:clamp(2.5rem,5vw,4rem);flex-wrap:wrap}
-.sec-head h2{font-size:clamp(2.6rem,6.4vw,5.4rem);font-weight:800;max-width:14ch}
-.sec-head p{max-width:38ch;color:var(--plum-2)}
-
-/* ---------- crafts (pinned horizontal scrub on large screens) ---------- */
-.craft:first-child{border-top:3px solid var(--plum)}
-.craft{display:grid;grid-template-columns:140px minmax(0,1.1fr) minmax(0,1fr);gap:clamp(1.5rem,4vw,3.5rem);padding-block:clamp(2rem,4vw,3.2rem);border-bottom:3px solid var(--plum);align-items:start;position:relative;isolation:isolate}
-.craft::before{content:"";position:absolute;inset:0;background:var(--petal-3);transform:scaleY(0);transform-origin:bottom;transition:transform .45s var(--ease-out);z-index:-1}
-@media (hover:hover) and (pointer:fine){.craft:hover::before{transform:scaleY(1)}}
-.craft canvas{width:140px;height:140px}
-.craft h3{font-size:clamp(2.2rem,4.6vw,3.6rem);font-weight:800}
-.craft h3 + p{margin-top:.9rem;color:var(--plum-2);max-width:40ch}
-.craft ul{list-style:none;display:grid;gap:.15rem}
-.craft li{display:flex;gap:.8rem;align-items:baseline;padding:.55rem 0;border-bottom:1.5px dashed color-mix(in srgb,var(--plum) 30%,transparent)}
-.craft li::before{content:"";width:8px;height:8px;background:var(--blossom);flex:none;transform:translateY(-2px)}
-.craft .made{margin-top:1rem;color:var(--plum-3)}
-@media (max-width:820px){.craft{grid-template-columns:96px 1fr}.craft canvas{width:96px;height:96px}.craft > div:last-child{grid-column:1/-1}}
-.hotbar-wrap{display:none}
-.crafts-sec.pinned{padding:0}
-.crafts-sec.pinned .crafts-sticky{position:sticky;top:0;height:100svh;overflow:hidden;display:flex;flex-direction:column;justify-content:center;padding-top:68px}
-.crafts-sec.pinned .sec-head{margin-bottom:clamp(1.2rem,3vh,2.4rem)}
-.crafts-sec.pinned .crafts{display:flex;gap:2rem;width:max-content;border-top:0;margin:0;padding-inline:max(var(--gut),(100vw - 1200px)/2);will-change:transform}
-.crafts-sec.pinned .craft{width:min(74vw,1000px);grid-template-columns:200px minmax(0,1.1fr) minmax(0,1fr);border:3px solid var(--plum);border-radius:6px;padding:clamp(1.6rem,3.4vh,2.6rem);transition:border-color .4s ease,opacity .5s var(--ease-out)}
-.crafts-sec.pinned .craft:not(.active){opacity:.55}
-.crafts-sec.pinned .craft.active{border-color:var(--blossom-deep)}
-.crafts-sec.pinned .craft canvas{width:200px;height:200px}
-.crafts-sec.pinned .hotbar-wrap{display:flex;flex-direction:column;align-items:center;margin-top:clamp(1.2rem,3vh,2rem)}
-.hb-name{font-weight:700;min-height:1.6em;margin-bottom:.4rem;color:var(--plum)}
-.hb-name.pop{animation:hb-pop 1.6s var(--ease-out)}
-@keyframes hb-pop{0%{opacity:0;transform:translateY(6px)}12%,80%{opacity:1;transform:none}100%{opacity:.7}}
-.hotbar{display:flex;gap:4px;padding:4px;background:var(--plum);border-radius:4px}
-.hotbar button{width:58px;height:58px;background:var(--plum-2);border:0;position:relative;cursor:pointer;display:grid;place-items:center;transition:background-color .2s ease,translate .3s var(--ease-out)}
-.hotbar button canvas{width:36px;height:36px;image-rendering:pixelated}
-.hotbar button[aria-current="true"]{background:var(--plum-3)}
-.hotbar button[aria-current="true"]::after{content:"";position:absolute;inset:-4px;border:3px solid var(--petal);border-radius:2px}
-@media (hover:hover) and (pointer:fine){.hotbar button:hover{background:var(--plum-3)}}
-
-/* ---------- toolkit marquee (speed follows scroll) ---------- */
-.marquee{overflow:hidden;border-block:3px solid var(--plum);padding-block:1.1rem;background:var(--petal-2)}
-.marquee .track{display:flex;gap:3rem;width:max-content;will-change:transform}
-.marquee span{font-family:"Bricolage Grotesque";font-weight:800;font-size:clamp(1.6rem,3vw,2.4rem);letter-spacing:-.02em;display:flex;align-items:center;gap:3rem;white-space:nowrap}
-.marquee span::after{content:"";width:14px;height:14px;background:var(--blossom)}
-
-/* ---------- parallax blocks ---------- */
-.deco{position:absolute;pointer-events:none;z-index:0;will-change:transform}
-#work,#contact{overflow-x:clip}
-#work .sec-head,#work .shelf,#contact > :not(.deco){position:relative;z-index:1}
-@media (max-width:820px){.deco.d-hide{display:none}}
-
-/* ---------- shelf: chunk loading + tilt ---------- */
-.shelf{display:grid;grid-template-columns:1.35fr 1fr;grid-template-rows:auto auto;gap:1.2rem}
-.slot{position:relative;background:var(--plum);color:var(--petal);overflow:hidden;border-radius:6px;min-height:280px;display:flex;flex-direction:column;justify-content:space-between;padding:1.4rem;
-  transform:perspective(1000px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .6s var(--ease-out),box-shadow .6s var(--ease-out);box-shadow:0 20px 40px -30px rgba(46,22,33,.8)}
-.slot.tilting{transition:transform .12s linear,box-shadow .3s ease;box-shadow:0 34px 50px -30px rgba(46,22,33,.85)}
-.slot:first-child{grid-row:span 2;min-height:580px}
-.slot .grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--c,14),1fr);opacity:.9;translate:calc(var(--px,0) * -10px) calc(var(--py,0) * -8px);transition:translate .6s var(--ease-out)}
-.slot .grid b{background:var(--blossom);opacity:0;animation:place 6s var(--ease-out) infinite;animation-delay:var(--t)}
-.slot.off .grid b{animation-play-state:paused}
-@keyframes place{0%,8%{opacity:0;transform:translateY(-30%)}16%,78%{opacity:var(--o,.5);transform:none}92%,100%{opacity:0}}
-.slot .tag,.slot .txt{position:relative;translate:calc(var(--px,0) * 12px) calc(var(--py,0) * 10px);transition:translate .6s var(--ease-out)}
-.slot .tag{display:flex;justify-content:space-between;align-items:center;gap:1rem}
-.slot .tag span{background:var(--petal);color:var(--plum);padding:.35rem .6rem}
-.slot h3{font-size:clamp(1.8rem,3.2vw,2.8rem);font-weight:800;max-width:12ch}
-.slot p{color:var(--petal-2);max-width:36ch;margin-top:.5rem;font-size:.98rem}
-.slot .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(46,22,33,.15),rgba(46,22,33,.85) 85%)}
-.slot .lamp{position:absolute;inset:0;background:radial-gradient(circle at var(--mx,50%) var(--my,30%),rgba(255,214,150,.2),transparent 55%);opacity:0;transition:opacity .4s ease;pointer-events:none}
-.slot.tilting .lamp{opacity:1}
-.chunks{position:absolute;inset:0;display:grid;z-index:3;pointer-events:none}
-.chunks b{background:var(--c0)}
-.slot.loaded .chunks b{animation:chunk .34s steps(3,end) forwards;animation-delay:var(--t)}
-@keyframes chunk{0%{background:var(--c0)}50%{background:var(--c1)}100%{background:var(--c1);opacity:0}}
-@media (max-width:820px){.shelf{grid-template-columns:1fr}.slot:first-child{grid-row:auto;min-height:380px}}
-
-/* ---------- process: plum band with pixel edges and a scrubbed timelapse ---------- */
-.band{background:var(--plum);color:var(--petal)}
-.band .sec-head p{color:var(--petal-2)}
-.dissolve{position:absolute;left:0;width:100%;height:64px;pointer-events:none;z-index:2}
-.dissolve.top{top:0;transform:translateY(-100%)}
-.dissolve.bottom{bottom:0;transform:translateY(100%)}
-@media (max-width:720px){.dissolve{height:48px}}
-.band.pinned .proc-pin{height:230svh}
-.band.pinned .proc-sticky{position:sticky;top:0;height:100svh;display:flex;align-items:center;padding-top:68px}
-.band.pinned .proc-sticky > .sec{padding-block:2rem;width:min(1200px,100% - 2*var(--gut))}
-.proc{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(2rem,5vw,5rem);align-items:center}
-.proc .sec-head{display:block;margin-bottom:1rem}
-.proc .sec-head p{margin-top:1rem}
-#timelapse{width:100%;height:clamp(260px,40vh,420px)}
-.steps{position:relative;display:grid;gap:clamp(1.1rem,3vh,2rem);padding-left:3.2rem}
-.steps::before,.steps .bar{content:"";position:absolute;left:10px;top:8px;bottom:8px;width:3px;background:var(--plum-2)}
-.steps .bar{background:var(--blossom);transform:scaleY(0);transform-origin:top}
-.step{position:relative}
-.step .blk{position:absolute;left:-3.2rem;top:.3rem;width:23px;height:23px;background:var(--plum-2);transition:background-color .4s var(--ease-out),transform .4s var(--ease-out)}
-.step.lit .blk{background:var(--blossom);transform:scale(1.25)}
-.step h3{font-size:1.7rem;font-weight:700;transition:transform .4s var(--ease-out),color .3s ease}
-.step.now h3{transform:translateX(6px);color:#fff}
-.step p{color:var(--petal-2);margin-top:.4rem;font-size:.98rem;max-width:34ch}
-@media (max-width:900px){.proc{grid-template-columns:1fr}#timelapse{height:min(70vw,360px)}}
-
-/* ---------- contact ---------- */
-.contact{padding-block:calc(var(--step) + 3rem) calc(var(--step)*.6)}
-.contact h2{font-size:clamp(3.4rem,11vw,9.5rem);font-weight:800;letter-spacing:-.04em;line-height:.85;max-width:11ch}
-.contact .row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:2.5rem;margin-top:3rem;align-items:start}
-.contact .row > p{font-size:1.2rem;color:var(--plum-2);max-width:38ch}
-.handles{display:grid;gap:.8rem}
-.handle{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1.1rem 1.2rem;background:var(--petal-3);border-radius:6px;text-decoration:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%;
-  box-shadow:0 8px 20px -16px rgba(46,22,33,.6);transition:transform .22s var(--ease-out),box-shadow .22s var(--ease-out),background-color .2s ease}
-.handle .act{color:var(--blossom-deep);transition:transform .25s var(--ease-out)}
-@media (hover:hover) and (pointer:fine){.handle:hover{transform:translateX(6px);background:#fff4f7;box-shadow:0 14px 28px -18px rgba(46,22,33,.7)}.handle:hover .act{transform:translateX(-4px)}}
-.handle:active{transform:scale(.98);transition-duration:.1s}
-.handle.copied .act{color:var(--leaf)}
-.handle .who{display:flex;align-items:center;gap:.9rem}
-.handle svg{width:26px;height:26px;flex:none}
-.handle strong{display:block;font-size:1.15rem}
-.handle small{color:var(--plum-3)}
-@media (max-width:820px){.contact .row{grid-template-columns:1fr}}
-footer{border-top:3px solid var(--plum);padding-block:1.6rem calc(1.6rem + env(safe-area-inset-bottom,0px));color:var(--plum-2);font-size:.9rem}
-footer .wrap{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
-
-.toast{position:fixed;left:50%;bottom:calc(1.5rem + env(safe-area-inset-bottom,0px));width:max-content;max-width:calc(100vw - 2*var(--gut));text-wrap:balance;text-align:center;transform:translate(-50%,calc(100% + 2rem + env(safe-area-inset-bottom,0px)));opacity:0;background:var(--plum);color:var(--petal);padding:.8rem 1.2rem;border-radius:4px;transition:transform .2s ease-in-out,opacity .2s ease;z-index:50;box-shadow:0 14px 30px -14px rgba(46,22,33,.8);pointer-events:none}
-.toast.show{transform:translate(-50%,0);opacity:1;transition:transform .35s var(--ease-out),opacity .2s ease}
-
-@media (prefers-reduced-motion:reduce){
-  html{scroll-behavior:auto}
-  .status i::after,.scrollcue span,.stage .loading b{animation:none}
-  .slot .grid b{animation:none;opacity:var(--o,.5)}
-  .js .rv{transform:none;filter:none;transition:opacity .4s ease;transition-delay:var(--d,0s)}
-  .js .asm .ch{transition:opacity .4s ease}
-  .js .asm.in .ch{animation:none;opacity:1}
-  .js .asm .ch::before{display:none}
-  .btn,.handle,.craft::before,.nav ul a::after,.steps .bar,.step .blk,.step h3,.slot{transition-property:opacity,background-color,color,box-shadow}
-  .btn:hover,.btn:active,.handle:hover,.handle:active,.step.lit .blk,.step.now h3{transform:none}
-  .toast,.toast.show{transform:translate(-50%,0);transition:opacity .2s ease}
-  #sel.glide{transition:opacity .12s ease}
-}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Lyra · Minecraft builds, cinematics and plugins</title>
+  <meta name="description" content="Lyra (kestreldev) builds Minecraft spawns, lobbies and maps, films cinematics in-game with the BBS mod, and writes Paper and Folia plugins. Commissions open.">
+  <meta name="theme-color" content="#100c16">
+  <link rel="canonical" href="https://lyrakestrel.github.io/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://lyrakestrel.github.io/">
+  <meta property="og:title" content="Lyra · kestreldev">
+  <meta property="og:description" content="Minecraft builds, in-game cinematics and Paper/Folia plugins. Commissions open.">
+  <meta property="og:image" content="https://lyrakestrel.github.io/avatar.png">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" href="avatar.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..700&family=Pixelify+Sans:wght@400..500&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
-<div class="boot" id="boot" aria-hidden="true"><div>
-  <div class="boot-map" id="bootMap"></div>
-  <p class="px">Generating world…</p>
-  <div class="boot-bar"><i id="bootBar"></i></div>
-  <p class="px skip">Click or press any key to skip</p>
-</div></div>
+  <a class="skip" href="#about">Skip to content</a>
 
-<header class="nav" id="nav">
-  <div class="wrap">
-    <a class="brand" href="#top" aria-label="Lyra, back to top">
-      <img src="avatar.png" alt="" width="36" height="36">
-      <span>Lyra<small>kestreldev</small></span>
+  <header class="bar">
+    <a class="me" href="#top" aria-label="Lyra, back to top">
+      <img src="avatar.png" alt="" width="32" height="32">
+      <span>kestreldev</span>
     </a>
-    <nav aria-label="Main"><ul>
-      <li><a href="#crafts">Services</a></li>
-      <li><a href="#work">Work</a></li>
-      <li><a href="#process">Process</a></li>
-      <li><a href="#contact">Contact</a></li>
-    </ul></nav>
-  </div>
-  <div class="xp" aria-hidden="true"><i id="xp"></i><span class="seg"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></span></div>
-</header>
-<div id="sel" aria-hidden="true"></div>
+    <nav class="nav" aria-label="Sections">
+      <a class="nav-about" href="#about">About</a>
+      <a href="#work">Work</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </header>
 
-<main id="top">
-  <div class="hero-pin" id="heroPin">
-  <section class="wrap hero">
-    <div class="hero-copy" id="heroCopy">
-      <h1 class="asm">Lyra<span class="tld rv" style="--d:.15s">builds, animates &amp; codes Minecraft worlds.</span></h1>
-      <p class="lede rv" style="--d:.25s">Spawns and maps placed block by block. Cinematics that make a server feel alive. Plugins that hold up when the player count climbs.</p>
-      <div class="actions rv" style="--d:.4s">
-        <a class="btn mag" href="#contact">Start a commission
-          <svg class="arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 10h11M11 5l5 5-5 5"/></svg></a>
-        <button class="btn ghost mag" data-copy="kestreldev" type="button">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18 18 0 0 0-5.6 0L8.6 3a19.5 19.5 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18a19.7 19.7 0 0 0 6 3l1.3-2.1a12.8 12.8 0 0 1-2-1l.5-.4a14 14 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.6 19.6 0 0 0 6-3c.5-5.1-.8-9.6-3.6-13.6ZM8 15.3c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>
-          <span class="label-main">Discord: kestreldev</span><span class="done">Copied to clipboard</span></button>
+  <main>
+    <section class="open" id="top" aria-label="Introduction">
+      <img class="bloom" src="avatar.png" alt="" width="512" height="512" fetchpriority="high">
+      <canvas class="petals" aria-hidden="true"></canvas>
+
+      <div class="card" aria-hidden="true">
+        <video class="trailer" muted playsinline preload="none" disablepictureinpicture></video>
+        <div class="card-scrim"></div>
       </div>
-      <p class="status px rv" style="--d:.5s"><i aria-hidden="true"></i>Commissions open</p>
-      <p class="scrollcue px" aria-hidden="true"><span></span>Scroll</p>
-    </div>
-    <div class="stage" id="stage">
-      <div class="loading" aria-hidden="true"><b></b></div>
-      <canvas id="island3d" role="img" aria-label="A 3D voxel island with a cherry blossom tree being built block by block"></canvas>
-      <canvas id="island" role="img" aria-label="An animated voxel island with a cherry blossom tree being built block by block" hidden></canvas>
-    </div>
-  </section>
-  </div>
 
-  <section id="crafts" class="sec crafts-sec">
-   <div class="crafts-pin" id="craftsPin"><div class="crafts-sticky">
-    <div class="sec-head wrap">
-      <h2 class="asm">Three crafts, one workshop.</h2>
-      <p class="rv">Most servers hire a builder, an editor and a developer separately. I cover all three, so the build, the trailer and the plugin speak the same language.</p>
-    </div>
-    <div class="crafts wrap" id="craftTrack">
-      <article class="craft">
-        <canvas data-mini="build" aria-hidden="true"></canvas>
-        <div>
-          <h3>Builds</h3>
-          <p>Spaces players remember: readable layouts, strong silhouettes and detail that rewards a second look.</p>
+      <div class="open-foot">
+        <div class="open-copy">
+          <h1 class="name">Lyra</h1>
+          <p class="lede">I build Minecraft worlds, film them in-game, and write the plugins they run on.</p>
         </div>
-        <div>
-          <ul><li>Spawns &amp; hubs</li><li>Lobbies &amp; waiting rooms</li><li>Maps &amp; arenas</li><li>Showcase &amp; decor builds</li></ul>
-          <p class="made px">Delivered as schematic or world file</p>
-        </div>
-      </article>
-      <article class="craft">
-        <canvas data-mini="anim" aria-hidden="true"></canvas>
-        <div>
-          <h3>Animations</h3>
-          <p>Cinematic shots with real camera work, natural motion and Minecraft sound design. No stiff fly-throughs.</p>
-        </div>
-        <div>
-          <ul><li>Server trailers</li><li>Build showcases</li><li>Short clips for socials</li><li>Character scenes</li></ul>
-          <p class="made px">Made in-game with the BBS mod</p>
-        </div>
-      </article>
-      <article class="craft">
-        <canvas data-mini="code" aria-hidden="true"></canvas>
-        <div>
-          <h3>Plugins</h3>
-          <p>Custom features written for Paper and Folia, with clean configs and performance treated as a feature.</p>
-        </div>
-        <div>
-          <ul><li>Custom gameplay features</li><li>Server utilities &amp; tools</li><li>Folia-ready threading</li><li>Readable, documented configs</li></ul>
-          <p class="made px">Java · Paper · Folia</p>
-        </div>
-      </article>
-    </div>
-    <div class="hotbar-wrap">
-      <p class="hb-name" id="hbName" aria-hidden="true">Builds</p>
-      <div class="hotbar" role="group" aria-label="Jump to a craft">
-        <button type="button" data-i="0" aria-label="Builds" aria-current="true"><canvas data-icon="plank" width="36" height="36"></canvas></button>
-        <button type="button" data-i="1" aria-label="Animations" aria-current="false"><canvas data-icon="cam" width="36" height="36"></canvas></button>
-        <button type="button" data-i="2" aria-label="Plugins" aria-current="false"><canvas data-icon="cmd" width="36" height="36"></canvas></button>
-      </div>
-    </div>
-   </div></div>
-  </section>
 
-  <div class="marquee" aria-hidden="true"><div class="track" id="mq">
-    <span>Spawns</span><span>Cinematics</span><span>Paper plugins</span><span>Lobbies</span><span>Server trailers</span><span>Folia</span><span>Maps</span><span>BBS animation</span>
-    <span>Spawns</span><span>Cinematics</span><span>Paper plugins</span><span>Lobbies</span><span>Server trailers</span><span>Folia</span><span>Maps</span><span>BBS animation</span>
-  </div></div>
-
-  <section id="work" class="sec wrap">
-    <canvas class="deco" data-par=".22" data-blk="leaf" data-s="64" style="top:3rem;right:2%" aria-hidden="true"></canvas>
-    <canvas class="deco d-hide" data-par=".45" data-blk="leaf2" data-s="36" style="top:11rem;right:14%" aria-hidden="true"></canvas>
-    <canvas class="deco d-hide" data-par=".12" data-blk="plank" data-s="44" style="bottom:2rem;left:-1%" aria-hidden="true"></canvas>
-    <div class="sec-head">
-      <h2 class="asm">On the build plate.</h2>
-      <p class="rv">The first showcase pieces are being built right now. This shelf fills up as each one is finished, so check back soon.</p>
-    </div>
-    <div class="shelf">
-      <article class="slot"><div class="grid" data-cells="14x10"></div><div class="shade"></div><div class="lamp"></div>
-        <div class="tag px"><span>Build</span>In progress</div>
-        <div class="txt"><h3>Spawn showcase</h3><p>A full spawn build, shown from blockout to final detail.</p></div></article>
-      <article class="slot"><div class="grid" data-cells="12x6"></div><div class="shade"></div><div class="lamp"></div>
-        <div class="tag px"><span>Animation</span>In progress</div>
-        <div class="txt"><h3>Showreel</h3><p>A short reel of camera styles and effects.</p></div></article>
-      <article class="slot"><div class="grid" data-cells="12x6"></div><div class="shade"></div><div class="lamp"></div>
-        <div class="tag px"><span>Plugin</span>In progress</div>
-        <div class="txt"><h3>Open-source tools</h3><p>Small Paper utilities, published on GitHub.</p></div></article>
-    </div>
-  </section>
-
-  <section id="process" class="band">
-    <canvas class="dissolve top" aria-hidden="true"></canvas>
-    <div class="proc-pin" id="procPin"><div class="proc-sticky">
-    <div class="sec wrap">
-      <div class="proc">
-        <div>
-          <div class="sec-head">
-            <h2 class="asm">How a commission runs.</h2>
-            <p class="rv">Clear steps, progress you can see, and no surprises at delivery.</p>
+        <div class="open-side">
+          <div class="ctrl" role="group" aria-label="Trailer">
+            <button class="c-btn c-play" type="button" aria-label="Pause trailer">
+              <svg class="px i-pause" viewBox="0 0 8 8" aria-hidden="true"><path d="M1 1h2v6H1zM5 1h2v6H5z"/></svg>
+              <svg class="px i-play" viewBox="0 0 8 8" aria-hidden="true"><path d="M2 1h2v6H2zM4 2h2v4H4zM6 3h1v2H6z"/></svg>
+            </button>
+            <button class="c-btn c-sound" type="button" aria-pressed="false" aria-label="Sound on">
+              <svg class="px i-off" viewBox="0 0 8 8" aria-hidden="true"><path d="M0 3h2v2H0zM2 2h1v4H2zM3 1h1v6H3zM5 2h1v1H5zM7 2h1v1H7zM6 3h1v1H6zM5 4h1v1H5zM7 4h1v1H7z"/></svg>
+              <svg class="px i-on" viewBox="0 0 8 8" aria-hidden="true"><path d="M0 3h2v2H0zM2 2h1v4H2zM3 1h1v6H3zM5 3h1v2H5zM6 1h1v1H6zM7 2h1v4H7zM6 6h1v1H6z"/></svg>
+            </button>
+            <span class="c-read" aria-hidden="true"><span class="c-time">0:00</span><span class="c-rate">scroll to fast-forward</span></span>
+            <button class="c-btn c-skip" type="button">Skip
+              <svg class="px" viewBox="0 0 8 8" aria-hidden="true"><path d="M3 0h2v6H3zM1 4h1v1H1zM6 4h1v1H6zM2 5h1v1H2zM5 5h1v1H5zM3 6h2v1H3z"/></svg>
+            </button>
           </div>
-          <canvas id="timelapse" role="img" aria-label="A small cottage that goes from an empty plot to a blockout to a finished, lit build as the steps advance"></canvas>
-        </div>
-        <div class="steps" id="steps">
-          <div class="bar"></div>
-          <div class="step"><div class="blk" aria-hidden="true"></div>
-            <h3>Brief</h3><p>We talk on Discord. You share references, size, style and deadline, and get a quote.</p></div>
-          <div class="step"><div class="blk" aria-hidden="true"></div>
-            <h3>Blockout</h3><p>A rough version of the shape, shot or feature, approved before any detailing starts.</p></div>
-          <div class="step"><div class="blk" aria-hidden="true"></div>
-            <h3>Detail</h3><p>Texture, lighting and polish, with progress updates along the way.</p></div>
-          <div class="step"><div class="blk" aria-hidden="true"></div>
-            <h3>Delivery</h3><p>Final files, help getting them onto your server, and a round of revisions.</p></div>
+          <a class="avail" href="#contact"><span class="avail-dot" aria-hidden="true"></span>Commissions open</a>
         </div>
       </div>
-    </div>
-    </div></div>
-    <canvas class="dissolve bottom" aria-hidden="true"></canvas>
-  </section>
 
-  <section id="contact" class="contact wrap">
-    <canvas class="deco" data-par=".3" data-blk="leaf" data-s="56" style="top:5rem;right:3%" aria-hidden="true"></canvas>
-    <canvas class="deco d-hide" data-par=".55" data-blk="lamp" data-s="32" style="top:15rem;right:18%" aria-hidden="true"></canvas>
-    <h2 class="asm">Got a world in mind?</h2>
-    <div class="row">
-      <p class="rv">Send a message with what you are planning: a spawn, a trailer, a plugin, or all three. Every request gets a reply on Discord.</p>
-      <div class="handles rv" style="--d:.15s">
-        <button class="handle" data-copy="kestreldev" type="button">
-          <span class="who"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18 18 0 0 0-5.6 0L8.6 3a19.5 19.5 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18a19.7 19.7 0 0 0 6 3l1.3-2.1a12.8 12.8 0 0 1-2-1l.5-.4a14 14 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.6 19.6 0 0 0 6-3c.5-5.1-.8-9.6-3.6-13.6ZM8 15.3c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>
-            <span><strong>kestreldev</strong><small>Discord · best way to reach me</small></span></span>
-          <span class="act px">Copy</span></button>
-        <a class="handle" href="https://builtbybit.com/members/kestreldev.1008242/" target="_blank" rel="noopener">
-          <span class="who"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 12l9-5M12 12v10M12 12L3 7"/></svg>
-            <span><strong>kestreldev</strong><small>BuiltByBit</small></span></span>
-          <span class="act px">Visit</span></a>
-        <a class="handle" href="https://github.com/lyrakestrel" target="_blank" rel="noopener">
-          <span class="who"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.9 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5Z"/></svg>
-            <span><strong>lyrakestrel</strong><small>GitHub · plugins &amp; code</small></span></span>
-          <span class="act px">Visit</span></a>
+      <div class="c-track" aria-hidden="true"><span class="c-fill"></span></div>
+    </section>
+
+    <section class="about" id="about" tabindex="-1" aria-labelledby="about-h">
+      <h2 class="sr-only" id="about-h">About</h2>
+      <div class="about-me">
+        <img src="avatar.png" alt="Lyra's avatar: a pink pixel-art cherry blossom" width="512" height="512" loading="lazy">
       </div>
+      <p class="about-text" data-words>I'm Lyra, kestreldev online. I make three things for Minecraft servers: builds people spawn into, cinematics shot inside the game with the BBS mod, and Paper and Folia plugins that keep it all running. One person, from the first block to the last line of code.</p>
+    </section>
+
+    <section class="make" aria-labelledby="make-h">
+      <h2 class="sr-only" id="make-h">What I make</h2>
+      <ul class="rows">
+        <li>
+          <a class="row" href="#contact">
+            <span class="row-t">Builds</span>
+            <span class="row-d">Spawns, lobbies, maps and showcase builds.</span>
+            <span class="row-go" aria-hidden="true">ask about one<svg class="px" viewBox="0 0 8 8"><path d="M0 3h6v2H0zM4 1h1v1H4zM5 2h1v1H5zM6 3h1v2H6zM5 5h1v1H5zM4 6h1v1H4z"/></svg></span>
+          </a>
+        </li>
+        <li>
+          <a class="row" href="#contact">
+            <span class="row-t">Cinematics</span>
+            <span class="row-d">Server trailers, build showcases and short clips, filmed in-game with BBS.</span>
+            <span class="row-go" aria-hidden="true">ask about one<svg class="px" viewBox="0 0 8 8"><path d="M0 3h6v2H0zM4 1h1v1H4zM5 2h1v1H5zM6 3h1v2H6zM5 5h1v1H5zM4 6h1v1H4z"/></svg></span>
+          </a>
+        </li>
+        <li>
+          <a class="row" href="#contact">
+            <span class="row-t">Plugins</span>
+            <span class="row-d">Paper and Folia plugins, written for your server.</span>
+            <span class="row-go" aria-hidden="true">ask about one<svg class="px" viewBox="0 0 8 8"><path d="M0 3h6v2H0zM4 1h1v1H4zM5 2h1v1H5zM6 3h1v2H6zM5 5h1v1H5zM4 6h1v1H4z"/></svg></span>
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <section class="work" id="work" tabindex="-1" aria-labelledby="work-h">
+      <h2 class="work-h" id="work-h">Work</h2>
+      <p class="work-empty">First pieces drop soon.</p>
+      <!-- Each slot shows itself only when its file exists in media/. Optional: put a title in data-title. -->
+      <ul class="pieces">
+        <li class="piece" data-src="media/cinematic-1.mp4" data-kind="Cinematic" data-title="" hidden></li>
+        <li class="piece" data-src="media/build-1.mp4" data-kind="Build" data-title="" hidden></li>
+        <li class="piece" data-src="media/plugin-1.mp4" data-kind="Plugin" data-title="" hidden></li>
+        <li class="piece" data-src="media/cinematic-2.mp4" data-kind="Cinematic" data-title="" hidden></li>
+        <li class="piece" data-src="media/build-2.mp4" data-kind="Build" data-title="" hidden></li>
+        <li class="piece" data-src="media/plugin-2.mp4" data-kind="Plugin" data-title="" hidden></li>
+        <li class="piece" data-src="media/cinematic-3.mp4" data-kind="Cinematic" data-title="" hidden></li>
+        <li class="piece" data-src="media/build-3.mp4" data-kind="Build" data-title="" hidden></li>
+      </ul>
+    </section>
+
+    <section class="contact" id="contact" tabindex="-1" aria-labelledby="contact-h">
+      <h2 id="contact-h">Commissions are open.</h2>
+      <ul class="reach">
+        <li>
+          <span class="k">Discord</span>
+          <span class="v">kestreldev</span>
+          <button class="copy" type="button" data-copy="kestreldev"><span>Copy</span></button>
+        </li>
+        <li>
+          <span class="k">BuiltByBit</span>
+          <a class="v" href="https://builtbybit.com/members/kestreldev.1008242/" rel="noopener">kestreldev</a>
+          <svg class="px out" viewBox="0 0 8 8" aria-hidden="true"><path d="M3 1h4v1H3zM6 2h1v3H6zM5 2h1v1H5zM4 3h1v1H4zM3 4h1v1H3zM2 5h1v1H2zM1 6h1v1H1z"/></svg>
+        </li>
+        <li>
+          <span class="k">GitHub</span>
+          <a class="v" href="https://github.com/lyrakestrel" rel="noopener">lyrakestrel</a>
+          <svg class="px out" viewBox="0 0 8 8" aria-hidden="true"><path d="M3 1h4v1H3zM6 2h1v3H6zM5 2h1v1H5zM4 3h1v1H4zM3 4h1v1H3zM2 5h1v1H2zM1 6h1v1H1z"/></svg>
+        </li>
+      </ul>
+      <p class="contact-note">Discord is the quickest. Tell me about your server and what you have in mind.</p>
+      <p class="copied-msg sr-only" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <footer class="end">
+    <p class="end-name" aria-hidden="true">Lyra</p>
+    <div class="end-row">
+      <span>&copy; <span class="year">2026</span> Lyra · kestreldev</span>
+      <a href="#top">Back to top</a>
     </div>
-  </section>
-</main>
+  </footer>
 
-<footer><div class="wrap"><span>© 2026 Lyra · kestreldev</span><span>Not an official Minecraft product. Not affiliated with Mojang or Microsoft.</span></div></footer>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-<script>
-(() => {
-const root=document.documentElement;
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const fine = matchMedia('(hover:hover) and (pointer:fine)').matches;
-const DPR_MAX = Math.min(window.devicePixelRatio || 1, 2);
-const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t;
-const THREE_URL='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
-
-/* ---------- quality tier ---------- */
-const cores=navigator.hardwareConcurrency||4, mem=navigator.deviceMemory||4;
-const smallScreen=Math.min(screen.width,screen.height)<500;
-const lowEnd = cores<=4 || mem<=4 || smallScreen;
-const veryLow = cores<=2 || mem<=2;            // skip WebGL entirely, 2D canvas hero
-
-/* ---------- seeded rng ---------- */
-function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-
-/* ---------- block palette: [top, left, right] ---------- */
-const TYPES = {
-  grass:['#8CC06A','#7A5236','#5E3E28'], dirt:['#8A5A3B','#7A5236','#5E3E28'], stone:['#9A8F95','#7E747A','#615960'],
-  log:['#B07A5A','#4A2A35','#3A2029'], leaf:['#F6B3C8','#E58BA8','#C96D8E'], leaf2:['#F9C8D7','#EE9DB7','#D27C9B'],
-  water:['#7FB6E8','#5E95CC','#4A7DB3'], path:['#C9A77A','#A98458','#8C6B45'], lamp:['#FFE6A8','#F2C66B','#D9A64A'],
-  cam:['#5A2E40','#45202F','#2E1621'], lens:['#9FD3F0','#6FB0D6','#4E8FB8'], cmd:['#E07A9C','#C25A7F','#9E4265'], cmd2:['#F6CFDB','#E9AFC3','#D592AB'],
-  plank:['#D9A37A','#B9845C','#986846'], roof:['#B83A63','#962D50','#74223E']
-};
-const spriteCache = new Map();
-function sprite(type,a){
-  const key=type+a; if(spriteCache.has(key))return spriteCache.get(key);
-  const c=document.createElement('canvas'); c.width=Math.ceil(2*a)+2; c.height=Math.ceil(2*a)+2;
-  const g=c.getContext('2d'); const [T,L,R]=TYPES[type]; const ox=a+1, oy=a/2+1; const r=rng(type.length*97+a|0);
-  const faces=[[T,[[0,-a/2],[a,0],[0,a/2],[-a,0]]],[L,[[-a,0],[0,a/2],[0,a*1.5],[-a,a]]],[R,[[0,a/2],[a,0],[a,a],[0,a*1.5]]]];
-  for(const [col,pts] of faces){
-    g.save(); g.beginPath(); pts.forEach(([x,y],i)=>i?g.lineTo(ox+x,oy+y):g.moveTo(ox+x,oy+y)); g.closePath();
-    g.fillStyle=col; g.fill(); g.clip();
-    const s=Math.max(2,a/4.5);
-    for(let i=0;i<26;i++){ g.fillStyle=r()<.5?'rgba(255,255,255,.10)':'rgba(46,22,33,.10)'; g.fillRect(ox-a+r()*2*a,oy-a/2+r()*2*a,s,s); }
-    g.restore();
-  }
-  if(type==='grass'){
-    g.save(); g.fillStyle='#7DB25C';
-    g.beginPath(); g.moveTo(ox-a,oy); g.lineTo(ox,oy+a/2); g.lineTo(ox,oy+a*.78); g.lineTo(ox-a,oy+a*.28); g.closePath(); g.fill();
-    g.fillStyle='#6E9E50';
-    g.beginPath(); g.moveTo(ox,oy+a/2); g.lineTo(ox+a,oy); g.lineTo(ox+a,oy+a*.28); g.lineTo(ox,oy+a*.78); g.closePath(); g.fill();
-    g.restore();
-  }
-  g.strokeStyle='rgba(46,22,33,.18)'; g.lineWidth=1;
-  g.beginPath(); g.moveTo(ox-a,oy); g.lineTo(ox,oy+a/2); g.lineTo(ox+a,oy); g.moveTo(ox,oy+a/2); g.lineTo(ox,oy+a*1.5); g.stroke();
-  const o={c,ox,oy}; spriteCache.set(key,o); return o;
-}
-
-/* ---------- scene data ---------- */
-function islandBlocks(){
-  const r=rng(7), B=[], has=new Set(), add=(x,y,z,t)=>{const k=x+','+y+','+z; if(has.has(k))return; has.add(k); B.push({x,y,z,t});};
-  const C=5;
-  for(let x=0;x<=10;x++)for(let z=0;z<=10;z++){
-    const d=Math.hypot(x-C,z-C)+(r()-.5)*.8;
-    if(d<5.3){ const pond=(x>=1&&x<=3&&z>=6&&z<=8&&Math.hypot(x-2,z-7)<1.5);
-      const path=(!pond && (Math.abs(x-z)<1 && x>5));
-      add(x,0,z,pond?'water':path?'path':'grass'); }
-    if(d<4.6) add(x,-1,z,'dirt');
-    if(d<3.5) add(x,-2,z,'stone');
-    if(d<2.2) add(x,-3,z,'stone');
-    if(d<1.1) add(x,-4,z,'stone');
-  }
-  for(let y=1;y<=5;y++) add(C,y,C,'log');
-  add(C+1,4,C,'log'); add(C,4,C-1,'log');
-  for(let x=1;x<=9;x++)for(let y=5;y<=8;y++)for(let z=1;z<=9;z++){
-    const e=((x-C)/3.6)**2+((y-6.4)/1.9)**2+((z-C)/3.6)**2;
-    if(e<1 && r()>.06) add(x,y,z,r()<.35?'leaf2':'leaf');
-  }
-  for(let i=0;i<14;i++){const x=2+Math.floor(r()*7), z=2+Math.floor(r()*7); if(Math.hypot(x-C,z-C)>2.2) add(x,4,z,'leaf2');}
-  add(8,1,3,'lamp'); add(3,1,2,'lamp');
-  return B;
-}
-function buildOrder(blocks){ return [...blocks].map((b,i)=>({...b,k:b.y*100+((b.x*7+b.z*13)%17)+i*.001})).sort((p,q)=>p.k-q.k); }
-function miniBlocks(kind){
-  const B=[];const add=(x,y,z,t)=>B.push({x,y,z,t});
-  if(kind==='build'){
-    for(let x=0;x<3;x++)for(let z=0;z<3;z++){add(x,0,z,'plank');}
-    for(let y=1;y<=2;y++){for(let x=0;x<3;x++)for(let z=0;z<3;z++) if(x!==1||z!==1) add(x,y,z,(x===1&&z===2&&y===1)?'cam':'plank');}
-    for(let x=0;x<3;x++)for(let z=0;z<3;z++) add(x,3,z,'roof'); add(1,4,1,'roof');
-  } else if(kind==='anim'){
-    add(1,0,1,'cam'); add(1,1,1,'cam'); add(0,2,1,'cam'); add(1,2,1,'cam'); add(2,2,1,'cam'); add(0,2,0,'cam'); add(1,2,0,'cam'); add(2,2,0,'cam'); add(1,2,2,'lens'); add(0,3,0,'cmd'); add(2,3,0,'cmd');
-  } else {
-    for(let x=0;x<2;x++)for(let y=0;y<2;y++)for(let z=0;z<2;z++) add(x,y,z,(x+y+z)%2?'cmd':'cmd2');
-  }
-  return B;
-}
-function isoBounds(blocks){let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9; for(const b of blocks){const sx=b.x-b.z, sy=(b.x+b.z)/2-b.y; mnx=Math.min(mnx,sx);mxx=Math.max(mxx,sx);mny=Math.min(mny,sy);mxy=Math.max(mxy,sy);} return {mnx,mxx,mny,mxy};}
-const bounce=t=>{const c=1.4;t=Math.min(1,t);return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2)};
-
-/* ---------- 2D isometric renderer (minis + hero fallback) ---------- */
-function scene(canvas,blocks,opt){
-  const g=canvas.getContext('2d'); let W,H,a,cx,cy; let t0=performance.now(); let petals=[]; const pr=rng(3);
-  const order=buildOrder(blocks); order.forEach((b,i)=>b.start=opt.stagger*i);
-  const draw=[...order].sort((p,q)=>(p.x+p.y+p.z)-(q.x+q.y+q.z)||p.y-q.y);
-  const total=order.length*opt.stagger+opt.fall;
-  const bounds=isoBounds(blocks);
-  let mx=0,my=0,tmx=0,tmy=0, drag=0, dragX=null, DPR=1;
-  function size(){
-    const r=canvas.getBoundingClientRect(); W=r.width; H=r.height; if(!W||!H) return;
-    const cap=opt.dprMax||DPR_MAX;
-    DPR=Math.max(1,Math.min(cap, Math.sqrt(2.4e6/(W*H))));
-    canvas.width=Math.round(W*DPR); canvas.height=Math.round(H*DPR);
-    // extents in block units: sprite top/bottom, ground shadow, bob and pointer sway all included
-    const sway=opt.interactive?.8:0, bobM=opt.bob?.15:0;
-    const left=bounds.mnx-1-sway, right=bounds.mxx+1+sway;
-    const top=bounds.mny-.6-bobM-sway*.5, bottom=(opt.shadow?bounds.mxy+3.2:bounds.mxy+1.6)+bobM+sway*.5;
-    a=Math.max(1,Math.floor(Math.min(W/(right-left), H/(bottom-top))*(opt.fill||.92)*DPR));
-    cx=W*DPR/2-((left+right)/2)*a; cy=H*DPR/2-((top+bottom)/2)*a;
-    kick();
-  }
-  if(opt.interactive && !reduce){
-    let rect=null;
-    const end=()=>{dragX=null;canvas.style.cursor='grab'};
-    canvas.addEventListener('pointerenter',()=>{rect=canvas.getBoundingClientRect()});
-    canvas.addEventListener('pointermove',e=>{ if(!rect) rect=canvas.getBoundingClientRect(); if(e.pointerType==='mouse'){tmx=(e.clientX-rect.left)/rect.width-.5; tmy=(e.clientY-rect.top)/rect.height-.5;} if(dragX!==null){drag+=(e.clientX-dragX)*.4; dragX=e.clientX;}});
-    canvas.addEventListener('pointerleave',()=>{tmx=tmy=0;rect=null});
-    canvas.addEventListener('pointerdown',e=>{dragX=e.clientX;canvas.style.cursor='grabbing'; try{canvas.setPointerCapture(e.pointerId)}catch(_){} });
-    canvas.addEventListener('pointerup',end); canvas.addEventListener('pointercancel',end);
-  }
-  let visible=false, raf=0;
-  function kick(){ if(!raf && visible && !document.hidden) raf=requestAnimationFrame(frame); }
-  new IntersectionObserver(([e])=>{visible=e.isIntersecting; kick();}).observe(canvas);
-  document.addEventListener('visibilitychange',kick);
-  new ResizeObserver(size).observe(canvas); size();
-  function frame(now){
-    raf=0;
-    if(!visible || document.hidden || !a) return;
-    const t=reduce?1e9:now-t0;
-    mx+=(tmx-mx)*.06; my+=(tmy-my)*.06; drag*=.92; drag=clamp(drag,-a*.6/DPR,a*.6/DPR);
-    g.clearRect(0,0,canvas.width,canvas.height);
-    const bob=opt.bob&&!reduce?Math.sin(now/1400)*a*.12:0;
-    const offX=mx*a*1.2+drag*DPR, offY=my*a*.8+bob;
-    if(opt.shadow){ const done=Math.min(1,t/total); g.save(); g.globalAlpha=.18*done; g.fillStyle='#2E1621'; g.beginPath();
-      g.ellipse(cx+offX*.4, cy+(bounds.mxy+2.4)*a-bob*.5, a*3.4*(1-bob/a*.15), a*.7,0,0,Math.PI*2); g.fill(); g.restore(); }
-    let settled=true;
-    for(const b of draw){
-      const lt=(t-b.start)/opt.fall; if(lt<=0){settled=false; continue;}
-      if(lt<1) settled=false;
-      const p=bounce(lt), drop=(1-p)*a*7, alpha=Math.min(1,lt*3);
-      const s=sprite(b.t,a);
-      g.globalAlpha=alpha; g.drawImage(s.c,cx+(b.x-b.z)*a+offX-s.ox,cy+((b.x+b.z)/2-b.y)*a-drop+offY-s.oy);
-    }
-    g.globalAlpha=1;
-    if(opt.petals && t>total*.7 && !reduce){
-      if(petals.length<(opt.petalMax||38) && pr()<.25){ const lx=1+pr()*8, lz=1+pr()*8; petals.push({x:cx+(lx-lz)*a, y:cy+((lx+lz)/2-6)*a, vx:-(.2+pr()*.5)*DPR, vy:(.35+pr()*.5)*DPR, r:pr()*6, s:(2+pr()*3)*DPR, life:0}); }
-      for(const p of petals){ p.life++; p.x+=p.vx+Math.sin((p.life+p.r*40)/30)*.6*DPR; p.y+=p.vy; p.r+=.04;
-        g.save(); g.translate(p.x+offX,p.y+offY); g.rotate(p.r); g.globalAlpha=Math.max(0,1-p.life/420); g.fillStyle=p.s>3.5*DPR?'#F6B3C8':'#E58BA8'; g.fillRect(-p.s/2,-p.s/2,p.s,p.s*.7); g.restore(); }
-      petals=petals.filter(p=>p.life<420 && p.y<canvas.height+20);
-    }
-    if(reduce) return;
-    // minis without bob stop their loop once every block has landed
-    if(settled && !opt.bob && !opt.petals && !opt.interactive) return;
-    raf=requestAnimationFrame(frame);
-  }
-  return { replay(){ if(reduce) return; t0=performance.now(); petals=[]; kick(); }, done(){ return performance.now()-t0>total; }, setP(){} };
-}
-
-/* ---------- 3D hero (three.js, lazy-loaded after first paint) ---------- */
-let heroP=0;
-async function startHero3D(cv){
-  if(veryLow) throw new Error('low-end device');
-  const test=document.createElement('canvas');
-  if(!(test.getContext('webgl2')||test.getContext('webgl'))) throw new Error('no webgl');
-  await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));   // never block first paint
-  const THREE=await Promise.race([import(THREE_URL), new Promise((_,j)=>setTimeout(()=>j(new Error('three timeout')),5000))]);
-  let tier=lowEnd?'low':'high';
-  const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:tier==='high',alpha:true,powerPreference:'high-performance'});
-  renderer.setClearColor(0x000000,0);
-  renderer.shadowMap.enabled=tier==='high'; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-  const scn=new THREE.Scene(); const cam=new THREE.PerspectiveCamera(30,1,.5,200);
-  const group=new THREE.Group(); scn.add(group);
-  const R=rng(5);
-  function tex(fn){const c=document.createElement('canvas');c.width=c.height=16;const g=c.getContext('2d');fn(g);const t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.colorSpace=THREE.SRGBColorSpace;return t}
-  const specks=(g,n=60)=>{for(let i=0;i<n;i++){g.fillStyle=R()<.5?'rgba(255,255,255,.13)':'rgba(46,22,33,.13)';g.fillRect(R()*16|0,R()*16|0,1+(R()*2|0),1)}};
-  const colored=hex=>tex(g=>{g.fillStyle=hex;g.fillRect(0,0,16,16);specks(g)});
-  const grassSide=tex(g=>{g.fillStyle='#8A5A3B';g.fillRect(0,0,16,16);specks(g);g.fillStyle='#8CC06A';g.fillRect(0,0,16,3);for(let x=0;x<16;x++) if(R()<.55) g.fillRect(x,3,1,1+(R()*2|0));});
-  const M=o=>new THREE.MeshStandardMaterial(Object.assign({roughness:.92,metalness:0},o));
-  const gs=M({map:grassSide}), logSide=M({map:colored('#5A3340')}), logEnd=M({map:colored('#B07A5A')});
-  const lampMat=M({map:colored('#FFE6A8'),emissive:new THREE.Color('#FFC96B'),emissiveIntensity:.15});
-  const mats={
-    grass:[gs,gs,M({map:colored('#8CC06A')}),M({map:colored('#8A5A3B')}),gs,gs],
-    dirt:M({map:colored('#8A5A3B')}), stone:M({map:colored('#9A8F95')}),
-    log:[logSide,logSide,logEnd,logEnd,logSide,logSide],
-    leaf:M({map:colored('#F4AFC5')}), leaf2:M({map:colored('#F9C8D7')}),
-    water:M({map:colored('#7FB6E8'),transparent:true,opacity:.85,roughness:.3}),
-    path:M({map:colored('#C9A77A')}), lamp:lampMat
-  };
-  const box=new THREE.BoxGeometry(1,1,1);
-  const order=buildOrder(islandBlocks()); const STAG=6, FALL=520; order.forEach((b,i)=>b.start=i*STAG);
-  const TOTAL=order.length*STAG+FALL;
-  const byType={}; for(const b of order)(byType[b.t]||(byType[b.t]=[])).push(b);
-  const meshes=[]; const m4=new THREE.Matrix4(), zero=new THREE.Matrix4().makeScale(0,0,0);
-  for(const t in byType){
-    const list=byType[t]; const mesh=new THREE.InstancedMesh(box,mats[t],list.length);
-    mesh.castShadow=t!=='water'; mesh.receiveShadow=true; mesh.frustumCulled=false;
-    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    list.forEach((b,i)=>{b.mesh=mesh;b.idx=i;mesh.setMatrixAt(i,zero)});
-    group.add(mesh); meshes.push(mesh);
-  }
-  // bounded ground shadow under the floating island (never runs off-canvas at low sun)
-  const blobTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const rg=g.createRadialGradient(32,32,0,32,32,32);
-    rg.addColorStop(0,'rgba(46,22,33,.24)');rg.addColorStop(.62,'rgba(46,22,33,.2)');rg.addColorStop(.86,'rgba(46,22,33,.07)');rg.addColorStop(1,'rgba(46,22,33,0)');g.fillStyle=rg;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
-  const blob=new THREE.Mesh(new THREE.PlaneGeometry(12,12),new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false}));
-  blob.rotation.x=-Math.PI/2; blob.position.y=-6.4; scn.add(blob);
-  // points that must stay inside the frame: island box (+bob) and the shadow disc
-  const FIT=[]; for(const x of [-5.6,5.6])for(const z of [-5.6,5.6])for(const y of [-4.7,8.8]) FIT.push(new THREE.Vector3(x,y,z));
-  for(let i=0;i<16;i++){const t=i/16*Math.PI*2; FIT.push(new THREE.Vector3(Math.cos(t)*5.4,-6.4,Math.sin(t)*5.4));}
-  const TY=1.2, vDir=new THREE.Vector3(), vRight=new THREE.Vector3(), vUp=new THREE.Vector3(), Y=new THREE.Vector3(0,1,0);
-  function fitDistance(theta,phi){
-    vDir.set(Math.sin(theta)*Math.cos(phi),Math.sin(phi),Math.cos(theta)*Math.cos(phi));
-    vRight.crossVectors(Y,vDir).normalize(); vUp.crossVectors(vDir,vRight);
-    const tv=Math.tan(THREE.MathUtils.degToRad(cam.fov)/2)*.86, th=tv*cam.aspect; let d=0;
-    for(const p of FIT){ const qy=p.y-TY, x=p.x*vRight.x+qy*vRight.y+p.z*vRight.z, y=p.x*vUp.x+qy*vUp.y+p.z*vUp.z, z=p.x*vDir.x+qy*vDir.y+p.z*vDir.z;
-      d=Math.max(d, z+Math.abs(x)/th, z+Math.abs(y)/tv); }
-    return d;
-  }
-  // lights: day -> golden-hour dusk as the hero scrolls
-  const hemi=new THREE.HemisphereLight(0xFDEAF0,0x8A5A6B,1.5); scn.add(hemi);
-  const sun=new THREE.DirectionalLight(0xFFF3EE,2.6); sun.castShadow=tier==='high';
-  sun.shadow.mapSize.set(1024,1024); Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:.5,far:90});
-  sun.shadow.bias=-.0006; sun.shadow.normalBias=.03; scn.add(sun); scn.add(sun.target);
-  const lamps=byType.lamp.map(b=>{const l=new THREE.PointLight(0xFFC870,0,7,2); l.position.set(b.x-5,b.y+.6,b.z-5); group.add(l); return l;});
-  const C=h=>new THREE.Color(h);
-  const sunDay=C('#FFF3EE'), sunDusk=C('#FF9A5A'), skyDay=C('#FDEAF0'), skyDusk=C('#F6A98F'), grDay=C('#8A5A6B'), grDusk=C('#3A1E2C');
-  function light(d){
-    sun.color.lerpColors(sunDay,sunDusk,d); sun.intensity=lerp(2.6,2.2,d);
-    sun.position.set(lerp(9,-15,d),lerp(21,6,d),lerp(8,10,d));
-    hemi.color.lerpColors(skyDay,skyDusk,d); hemi.groundColor.lerpColors(grDay,grDusk,d); hemi.intensity=lerp(1.5,.85,d);
-    lampMat.emissiveIntensity=lerp(.15,2.4,d); lamps.forEach(l=>l.intensity=lerp(0,9,d*d));
-  }
-  // petals
-  let PN=tier==='high'?90:30;
-  const petals=new THREE.InstancedMesh(new THREE.PlaneGeometry(.2,.14),new THREE.MeshLambertMaterial({side:THREE.DoubleSide}),90);
-  petals.frustumCulled=false; petals.count=0; group.add(petals);
-  const pcol=[C('#F6B3C8'),C('#E58BA8'),C('#F9C8D7')]; for(let i=0;i<90;i++) petals.setColorAt(i,pcol[i%3]);
-  const P=Array.from({length:90},()=>({alive:false})); const dummy=new THREE.Object3D();
-  const spawn=p=>{p.x=(R()-.5)*8;p.z=(R()-.5)*8;p.y=5+R()*3;p.vy=.45+R()*.6;p.ph=R()*6.28;p.sp=1+R()*2;p.alive=true;};
-  // sizing + camera fit
-  let visible=true, raf=0, t0=performance.now(), last=t0, built=false, ps=0;
-  let mx=0,my=0,tmx=0,tmy=0,rot=0,rotV=0,dragX=null, rect=null;
-  function setDPR(){ const cap=tier==='high'?1.75:1.25; renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,cap)); }
-  function resize(){ const r=cv.getBoundingClientRect(); if(!r.width||!r.height) return; setDPR(); renderer.setSize(r.width,r.height,false);
-    cam.aspect=r.width/r.height; cam.updateProjectionMatrix(); kick(); }
-  new ResizeObserver(resize).observe(cv);
-  new IntersectionObserver(([e])=>{visible=e.isIntersecting; kick();}).observe(cv);
-  document.addEventListener('visibilitychange',kick);
-  if(!reduce){
-    const end=()=>{dragX=null;cv.style.cursor='grab'};
-    cv.addEventListener('pointerenter',()=>{rect=cv.getBoundingClientRect()});
-    cv.addEventListener('pointermove',e=>{ if(!rect) rect=cv.getBoundingClientRect(); if(e.pointerType==='mouse'){tmx=(e.clientX-rect.left)/rect.width-.5;tmy=(e.clientY-rect.top)/rect.height-.5;} if(dragX!==null){rotV=(e.clientX-dragX)*.006; rot+=rotV; dragX=e.clientX;} kick();});
-    cv.addEventListener('pointerleave',()=>{tmx=tmy=0;rect=null});
-    cv.addEventListener('pointerdown',e=>{dragX=e.clientX;rotV=0;cv.style.cursor='grabbing';try{cv.setPointerCapture(e.pointerId)}catch(_){}});
-    cv.addEventListener('pointerup',end); cv.addEventListener('pointercancel',end);
-  }
-  // FPS probe: first ~1s of real rendering; downgrade, then hand over to 2D if still slow
-  let probeN=0, probeT=0, onSlow=null;
-  function probe(dt){
-    if(reduce || probeN<0) return;
-    probeN++; if(probeN<=8){ probeT=0; return; }
-    probeT+=dt; if(probeT<1) return;
-    const fps=(probeN-8)/probeT; probeN=-1;
-    if(fps>=45) return;
-    if(tier==='high'){ tier='low'; renderer.shadowMap.enabled=false; sun.castShadow=false; PN=30; meshes.forEach(m=>m.material=m.material); scn.traverse(o=>{if(o.material){[].concat(o.material).forEach(mm=>mm.needsUpdate=true)}}); setDPR(); resize(); probeN=0; probeT=0; }
-    else if(onSlow) onSlow();
-  }
-  function update(now){
-    const dt=Math.min(.05,(now-last)/1000); last=now; probe(dt);
-    const t=reduce?1e9:now-t0;
-    if(!built){
-      let all=true;
-      for(const b of order){ const lt=(t-b.start)/FALL;
-        if(lt<=0){ b.mesh.setMatrixAt(b.idx,zero); all=false; continue; }
-        if(lt<1) all=false;
-        m4.makeTranslation(b.x-5, b.y+(1-bounce(lt))*7, b.z-5); b.mesh.setMatrixAt(b.idx,m4);
-      }
-      meshes.forEach(m=>m.instanceMatrix.needsUpdate=true); built=all;
-    }
-    ps+=(heroP-ps)*(reduce?1:.1);
-    const p=reduce?0:ps;
-    mx+=(tmx-mx)*.06; my+=(tmy-my)*.06;
-    if(dragX===null){ rotV*=.94; rot+=rotV; }
-    const theta=.79+p*1.15+rot+mx*.16, phi=lerp(.55,.32,p)-my*.06, rad=fitDistance(theta,phi);
-    cam.position.set(Math.sin(theta)*Math.cos(phi)*rad, TY+Math.sin(phi)*rad, Math.cos(theta)*Math.cos(phi)*rad); cam.lookAt(0,TY,0);
-    const bob=reduce?0:Math.sin(now/1400)*.15; group.position.y=bob; blob.scale.setScalar(1-bob*.15); blob.material.opacity=1-bob*.6;
-    light(ps);
-    if(!reduce && t>TOTAL*.7){
-      const ts=now/1000; let n=0;
-      for(let i=0;i<PN;i++){ const q=P[i];
-        if(!q.alive){ if(R()<.03) spawn(q); else continue; }
-        q.y-=q.vy*dt; q.x+=(Math.sin(ts*.9+q.ph)*.5-.25)*dt; q.z+=Math.cos(ts*.7+q.ph)*.2*dt;
-        if(q.y<-7){ q.alive=false; continue; }
-        dummy.position.set(q.x,q.y,q.z); dummy.rotation.set(ts*q.sp+q.ph,ts*q.sp*.7,q.ph); dummy.updateMatrix(); petals.setMatrixAt(n++,dummy.matrix);
-      }
-      petals.count=n; petals.instanceMatrix.needsUpdate=true;
-    }
-  }
-  function loop(now){ raf=0; if(!visible||document.hidden) { last=performance.now(); return; } update(now); renderer.render(scn,cam); if(!reduce) raf=requestAnimationFrame(loop); }
-  function kick(){ if(!raf && visible && !document.hidden) raf=requestAnimationFrame(loop); }
-  resize(); update(performance.now()); renderer.render(scn,cam);   // throws here if the GPU path is broken
-  t0=performance.now(); kick();
-  return {
-    setP(p){ heroP=p; if(reduce) kick(); },
-    onSlow(fn){ onSlow=fn; },
-    dispose(){ cancelAnimationFrame(raf); visible=false; renderer.dispose(); renderer.forceContextLoss&&renderer.forceContextLoss(); }
-  };
-}
-
-const stage=document.getElementById('stage'), cv3=document.getElementById('island3d'), cv2=document.getElementById('island');
-let hero=null;
-function start2D(){
-  cv3.hidden=true; cv2.hidden=false;
-  hero=scene(cv2,islandBlocks(),{stagger:9,fall:520,interactive:true,shadow:true,petals:true,bob:true,fill:.95,dprMax:lowEnd?1.25:DPR_MAX,petalMax:lowEnd?18:38});
-  stage.classList.add('ready');
-}
-const heroReady=startHero3D(cv3).then(h=>{ hero=h; stage.classList.add('ready'); h.onSlow(()=>{ h.dispose(); start2D(); }); })
-  .catch(()=>start2D());
-
-/* ---------- minis + hotbar icons ---------- */
-const crafts=[...document.querySelectorAll('.craft')];
-const minis=crafts.map(c=>{ const cvs=c.querySelector('canvas'); const s=scene(cvs,miniBlocks(cvs.dataset.mini),{stagger:60,fall:500,fill:.8,dprMax:lowEnd?1.5:DPR_MAX});
-  c.addEventListener('pointerenter',e=>{ if(e.pointerType==='mouse' && s.done()) s.replay(); }); return s; });
-document.querySelectorAll('canvas[data-icon]').forEach(c=>{ const k=2; c.width=36*k; c.height=36*k; const s=sprite(c.dataset.icon,Math.floor(36*k/2)-1); c.getContext('2d').drawImage(s.c,0,0); });
-document.querySelectorAll('canvas.deco').forEach(c=>{ const s=+c.dataset.s, k=Math.min(2,DPR_MAX); c.style.width=c.style.height=s+'px'; c.width=c.height=Math.round(s*k); const sp=sprite(c.dataset.blk,Math.floor(s*k/2)-1); c.getContext('2d').drawImage(sp.c,0,0); });
-
-/* ---------- shelf: block grids, chunk loading, tilt ---------- */
-const slots=[...document.querySelectorAll('.slot')];
-document.querySelectorAll('.grid[data-cells]').forEach((el,n)=>{
-  const [c,r]=el.dataset.cells.split('x').map(Number); el.style.setProperty('--c',c); const Rg=rng(11+n);
-  for(let i=0;i<c*r;i++){const b=document.createElement('b'); const row=Math.floor(i/c);
-    b.style.setProperty('--t',((r-row)*0.18+Rg()*1.4).toFixed(2)+'s'); b.style.setProperty('--o',(.12+Rg()*.55).toFixed(2));
-    if(Rg()<.12) b.style.background='#F6CFDB'; el.appendChild(b);}
-});
-if(!reduce){
-  const chunkCols=['#5A2E40','#7A4459','#4E8F3E','#D9567F'];
-  slots.forEach((s,n)=>{
-    const w=s.offsetWidth||400, h=s.offsetHeight||300, cell=Math.max(30,w/12);
-    const cols=Math.ceil(w/cell), rows=Math.ceil(h/cell), ch=document.createElement('div'); ch.className='chunks';
-    ch.style.gridTemplateColumns=`repeat(${cols},1fr)`; ch.style.gridTemplateRows=`repeat(${rows},1fr)`;
-    const Rc=rng(31+n), cxm=(cols-1)/2, cym=(rows-1)/2, maxd=Math.hypot(cxm,cym)||1;
-    for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){ const b=document.createElement('b'); const d=Math.max(Math.abs(x-cxm),Math.abs(y-cym))/maxd;
-      b.style.setProperty('--t',(d*.55+Rc()*.12+n*.08).toFixed(3)+'s'); b.style.setProperty('--c0',Rc()<.5?'#2E1621':'#45202F'); b.style.setProperty('--c1',chunkCols[Rc()*4|0]); ch.appendChild(b); }
-    s.appendChild(ch);
-  });
-  if(fine) slots.forEach(s=>{
-    let r=null;
-    s.addEventListener('pointerenter',()=>{r=s.getBoundingClientRect(); s.classList.add('tilting')});
-    s.addEventListener('pointermove',e=>{ if(!r) return; const x=(e.clientX-r.left)/r.width, y=(e.clientY-r.top)/r.height;
-      s.style.setProperty('--ry',((x-.5)*8).toFixed(2)+'deg'); s.style.setProperty('--rx',((.5-y)*6).toFixed(2)+'deg');
-      s.style.setProperty('--px',(x-.5).toFixed(3)); s.style.setProperty('--py',(y-.5).toFixed(3)); s.style.setProperty('--mx',(x*100).toFixed(1)+'%'); s.style.setProperty('--my',(y*100).toFixed(1)+'%'); });
-    s.addEventListener('pointerleave',()=>{r=null; s.classList.remove('tilting'); s.style.setProperty('--rx','0deg'); s.style.setProperty('--ry','0deg'); s.style.setProperty('--px',0); s.style.setProperty('--py',0)});
-  });
-}
-
-/* ---------- process timelapse: one cottage, blockout -> detail ---------- */
-function cottage(){
-  const B=[]; const add=(x,y,z,st)=>B.push({x,y,z,st});
-  for(let x=0;x<=8;x++)for(let z=0;z<=8;z++){ const d=Math.hypot(x-4,z-4)/5.7, th=.02+d*.16;
-    const st=[[th,'grass']]; if(x===4&&z>=7) st.push([.6+(z-7)*.02,'path']); add(x,0,z,st); add(x,-1,z,[[th,'dirt']]); }
-  [[1,1],[7,1],[1,7],[7,7]].forEach(([x,z],i)=>add(x,1,z,[[.12+i*.025,'path'],[.27,null]]));
-  let n=0;
-  for(let y=1;y<=3;y++)for(let x=2;x<=6;x++)for(let z=2;z<=6;z++){
-    if(!(x===2||x===6||z===2||z===6)) continue;
-    const corner=(x===2||x===6)&&(z===2||z===6);
-    let fin='plank'; if(corner) fin='log';
-    if(x===4&&z===6&&y<=2) fin='cam';
-    if(y===2&&((x===6&&(z===3||z===5))||(z===6&&(x===3||x===5)))) fin='lens';
-    const ang=(Math.atan2(z-4,x-4)+Math.PI)/(2*Math.PI);
-    add(x,y,z,[[.27+(y-1)*.055+ang*.05,'stone'],[.52+((n++*37)%60)/60*.1+(y-1)*.02,fin]]);
-  }
-  const roof=[[4,1,7],[5,2,6],[6,3,5],[7,4,4]];
-  roof.forEach(([y,a,b],i)=>{ for(let x=a;x<=b;x++)for(let z=a;z<=b;z++){ if(i<3 && x>a&&x<b&&z>a&&z<b) continue;
-    add(x,y,z,[[.41+i*.025,'stone'],[.64+i*.03+((x*3+z*5)%7)/7*.03,'roof']]); } });
-  [[1,1,3],[1,1,5],[7,1,2],[7,1,6],[3,1,1],[5,1,1],[0,1,0],[8,1,1]].forEach(([x,y,z],i)=>add(x,y,z,[[.7+i*.008,i%2?'leaf2':'leaf']]));
-  add(3,1,8,[[.74,'lamp']]); add(5,1,8,[[.745,'lamp']]);
-  return B;
-}
-function timelapse(canvas){
-  const g=canvas.getContext('2d'); const B=cottage(); const bounds=isoBounds(B.map(b=>({x:b.x,y:b.y+1,z:b.z})).concat(B));
-  const draw=[...B].sort((p,q)=>(p.x+p.y+p.z)-(q.x+q.y+q.z)||p.y-q.y);
-  let W,H,a,cx,cy,DPR=1,lastP=-1;
-  function size(){ const r=canvas.getBoundingClientRect(); W=r.width; H=r.height; if(!W||!H) return; DPR=Math.min(lowEnd?1.5:DPR_MAX,2);
-    canvas.width=Math.round(W*DPR); canvas.height=Math.round(H*DPR);
-    const left=bounds.mnx-1, right=bounds.mxx+1, top=bounds.mny-.8, bottom=bounds.mxy+2.6;
-    a=Math.max(1,Math.floor(Math.min(W/(right-left),H/(bottom-top))*.94*DPR));
-    cx=W*DPR/2-((left+right)/2)*a; cy=H*DPR/2-((top+bottom)/2)*a; const p=lastP; lastP=-1; render(Math.max(0,p)); }
-  function render(p){
-    if(!a || Math.abs(p-lastP)<.0008) return; lastP=p;
-    g.clearRect(0,0,canvas.width,canvas.height);
-    const shA=clamp(p/.15)*.35; g.fillStyle=`rgba(0,0,0,${shA})`; g.beginPath(); g.ellipse(cx,cy+(bounds.mxy+1.6)*a,a*5.6,a*.9,0,0,Math.PI*2); g.fill();
-    for(const b of draw){
-      let t=null; for(const [th,ty] of b.st) if(p>=th) t=ty; if(!t) continue;
-      const since=p-b.st[0][0], k=clamp(since/.035), drop=reduce?0:(1-bounce(k))*a*3;
-      const s=sprite(t,a); g.globalAlpha=Math.min(1,since/.012+.15);
-      g.drawImage(s.c,cx+(b.x-b.z)*a-s.ox,cy+((b.x+b.z)/2-b.y)*a-drop-s.oy);
-    }
-    g.globalAlpha=1;
-    const glow=clamp((p-.76)/.12);
-    if(glow>0){ for(const [x,z] of [[3,8],[5,8]]){ const sx=cx+(x-z)*a, sy=cy+((x+z)/2-1)*a+a*.4; const rg=g.createRadialGradient(sx,sy,0,sx,sy,a*3);
-        rg.addColorStop(0,`rgba(255,205,120,${.45*glow})`); rg.addColorStop(1,'rgba(255,205,120,0)'); g.fillStyle=rg; g.fillRect(sx-a*3,sy-a*3,a*6,a*6); } }
-    const pet=clamp((p-.8)/.2);
-    if(pet>0){ const Rp=rng(99); for(let i=0;i<26;i++){ const lx=Rp()*9, lz=Rp()*9, ph=Rp(), fall=((ph+pet*1.6)%1);
-        const sx=cx+(lx-lz)*a+Math.sin((fall+ph)*9)*a*.4, sy=cy+((lx+lz)/2-7.5+fall*8)*a; g.globalAlpha=Math.min(1,pet*3)*(1-fall*.6);
-        g.fillStyle=i%3?'#F6B3C8':'#E58BA8'; const ps=Math.max(2,a*.22); g.fillRect(sx,sy,ps,ps*.7); } g.globalAlpha=1; }
-  }
-  new ResizeObserver(size).observe(canvas);
-  return {render};
-}
-const tl=timelapse(document.getElementById('timelapse'));
-
-/* ---------- pixel-dissolve edges of the plum band ---------- */
-const dissolves=[...document.querySelectorAll('.dissolve')].map(c=>{
-  const g=c.getContext('2d'); const top=c.classList.contains('top'); let W=0,H=0,cell=16,cols=0,rows=0,th=[],last=-1;
-  function size(){ W=c.clientWidth; H=c.clientHeight; if(!W) return; cell=W<720?12:16; cols=Math.ceil(W/cell); rows=Math.round(H/cell); c.width=cols*cell; c.height=rows*cell;
-    const Rd=rng(top?5:9); th=[]; for(let r=0;r<rows;r++){ const fromBand=top?rows-1-r:r; for(let x=0;x<cols;x++) th.push((fromBand/rows)*.75+Rd()*.35); } const p=last; last=-1; draw(Math.max(p,reduce?1:0)); }
-  function draw(p){ if(!cols||Math.abs(p-last)<.004) return; last=p; g.clearRect(0,0,c.width,c.height); g.fillStyle='#2E1621';
-    let i=0; for(let r=0;r<rows;r++)for(let x=0;x<cols;x++,i++) if(th[i]<p*.92) g.fillRect(x*cell,r*cell,cell,cell); }
-  new ResizeObserver(size).observe(c);
-  return {c,draw,top};
-});
-
-/* ---------- letter-by-letter headings ---------- */
-document.querySelectorAll('.asm').forEach(el=>{
-  let i=0;
-  [...el.childNodes].forEach(node=>{
-    if(node.nodeType!==3 || !node.textContent.trim()) return;
-    const text=node.textContent; const frag=document.createDocumentFragment();
-    const sr=document.createElement('span'); sr.className='sr'; sr.textContent=text; frag.appendChild(sr);
-    const vis=document.createElement('span'); vis.setAttribute('aria-hidden','true');
-    text.split(/(\s+)/).forEach(part=>{
-      if(!part) return; if(/^\s+$/.test(part)){ vis.appendChild(document.createTextNode(' ')); return; }
-      const w=document.createElement('span'); w.className='w';
-      for(const ch of part){ const s=document.createElement('span'); s.className='ch'; s.textContent=ch; s.style.setProperty('--i',i++); w.appendChild(s); }
-      vis.appendChild(w);
-    });
-    frag.appendChild(vis); node.replaceWith(frag);
-  });
-});
-
-/* ---------- boot screen ---------- */
-const boot=document.getElementById('boot');
-let bootResolve; const bootDone=new Promise(r=>bootResolve=r);
-if(root.classList.contains('booting')){
-  const map=document.getElementById('bootMap'), bar=document.getElementById('bootBar'); const Rb=rng(42); const cols=['#8CC06A','#D9567F','#F6CFDB','#4E8F3E','#F0B9CB'];
-  for(let y=0;y<9;y++)for(let x=0;x<9;x++){ const b=document.createElement('b'); const d=Math.max(Math.abs(x-4),Math.abs(y-4));
-    b.style.setProperty('--t',(d*70+Rb()*60)+'ms'); b.style.setProperty('--c',cols[Rb()*5|0]); map.appendChild(b); }
-  const t0=performance.now(); let done=0; const tasks=[document.fonts?document.fonts.ready:Promise.resolve(), heroReady, new Promise(r=>{const im=new Image(); im.onload=im.onerror=r; im.src='avatar.png';})];
-  let closed=false;
-  const close=()=>{ if(closed) return; closed=true; boot.classList.add('out'); setTimeout(()=>{root.classList.remove('booting'); boot.remove();},320); bootResolve(); };
-  tasks.forEach(t=>Promise.resolve(t).finally(()=>{ done++; bar.style.transform=`scaleX(${done/tasks.length})`; if(done===tasks.length) setTimeout(close,Math.max(0,450-(performance.now()-t0))); }));
-  setTimeout(close,1100);
-  boot.addEventListener('click',close); addEventListener('keydown',close,{once:true});
-} else { boot.remove(); bootResolve(); }
-
-/* ---------- reveals ---------- */
-bootDone.then(()=>{
-  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15,rootMargin:'0px 0px -8% 0px'});
-  document.querySelectorAll('.rv,.asm').forEach(el=>io.observe(el));
-  const sio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('loaded');sio.unobserve(e.target)}}),{threshold:.2});
-  slots.forEach(s=>sio.observe(s));
-});
-
-/* ---------- layout cache (measured on resize only; scroll loop reads no layout) ---------- */
-const nav=document.getElementById('nav'), xp=document.getElementById('xp');
-const heroPin=document.getElementById('heroPin'), heroCopy=document.getElementById('heroCopy');
-const craftsSec=document.getElementById('crafts'), craftsPin=document.getElementById('craftsPin'), track=document.getElementById('craftTrack');
-const band=document.getElementById('process'), procPin=document.getElementById('procPin');
-const steps=document.getElementById('steps'), sbar=steps.querySelector('.bar'), stepEls=[...steps.querySelectorAll('.step')];
-const hbBtns=[...document.querySelectorAll('.hotbar button')], hbName=document.getElementById('hbName');
-const decos=[...document.querySelectorAll('canvas.deco')];
-const navLinks=[...document.querySelectorAll('.nav ul a')];
-const mqPin=matchMedia('(min-width: 901px) and (min-height: 700px)');
-const L={};
-const docTop=el=>el.getBoundingClientRect().top+scrollY;
-function measure(){
-  const pin=mqPin.matches && !reduce;
-  heroPin.classList.toggle('pinned',pin); band.classList.toggle('pinned',pin);
-  craftsSec.classList.toggle('pinned',pin);
-  L.vh=innerHeight; L.vw=root.clientWidth; L.pin=pin;
-  if(pin){ craftsPin.style.height=''; L.travel=Math.max(0,track.scrollWidth-L.vw); L.dwell=L.vh*.3; craftsPin.style.height=(L.vh+L.travel+L.dwell)+'px'; }
-  else { craftsPin.style.height=''; track.style.transform=''; }
-  L.hero=[docTop(heroPin),heroPin.offsetHeight];
-  L.crafts=[docTop(craftsPin),craftsPin.offsetHeight];
-  L.proc=pin?[docTop(procPin),procPin.offsetHeight]:[docTop(steps.parentElement),steps.parentElement.offsetHeight];
-  L.diss=dissolves.map(d=>docTop(d.c));
-  L.decos=decos.map(d=>{const s=d.closest('section'); return [docTop(s),s.offsetHeight,+d.dataset.par];});
-  L.secs=navLinks.map(a=>{const s=document.querySelector(a.getAttribute('href')); return s?docTop(s):1e9;});
-  L.max=root.scrollHeight-L.vh;
-  schedule();
-}
-
-/* ---------- one rAF-batched scroll loop ---------- */
-let raf=0, active=-1, lastY=scrollY, vel=0;
-function schedule(){ if(!raf) raf=requestAnimationFrame(tick); }
-function setActive(i){
-  if(i===active) return; active=i;
-  crafts.forEach((c,k)=>c.classList.toggle('active',k===i));
-  hbBtns.forEach((b,k)=>b.setAttribute('aria-current',k===i?'true':'false'));
-  hbName.textContent=hbBtns[i].getAttribute('aria-label'); hbName.classList.remove('pop'); void hbName.offsetWidth; hbName.classList.add('pop');
-  if(L.pin && minis[i].done()) minis[i].replay();
-}
-function tick(){
-  raf=0; const y=scrollY, vh=L.vh;
-  vel+= (y-lastY); lastY=y;
-  nav.classList.toggle('solid',y>20);
-  xp.style.transform=`scaleX(${L.max>0?clamp(y/L.max).toFixed(4):0})`;
-  // hero: camera orbit + day->dusk
-  const [ht,hh]=L.hero; const hp=L.pin?clamp((y-ht)/(hh-vh)):clamp((y-ht)/hh);
-  heroPin.style.setProperty('--dusk',hp.toFixed(3)); heroP=hp; if(hero) hero.setP(hp);
-  if(!reduce) heroCopy.style.transform=`translate3d(0,${(-hp*36).toFixed(1)}px,0)`;
-  // crafts: horizontal scrub
-  if(L.pin){ const [ct,chh]=L.crafts; const p=clamp((y-ct)/(chh-vh)); const tr=L.travel||1;
-    const x=clamp((p*(tr+L.dwell)-L.dwell/2)/tr)*tr; track.style.transform=`translate3d(${(-x).toFixed(1)}px,0,0)`; setActive(Math.round(x/tr*2)); }
-  else if(active<0) setActive(0);
-  // process: steps + timelapse
-  const [pt,ph]=L.proc; const pp=L.pin?clamp((y-pt)/(ph-vh)):clamp((y+vh*.8-pt)/(ph+vh*.3));
-  sbar.style.transform=`scaleY(${pp.toFixed(4)})`;
-  const cur=Math.min(3,Math.floor(pp*4-.02));
-  stepEls.forEach((s,i)=>{ s.classList.toggle('lit',pp>=i/4+.02); s.classList.toggle('now',i===cur); });
-  tl.render(pp);
-  // pixel edges
-  dissolves.forEach((d,i)=>d.draw(reduce?1:clamp((y+vh-L.diss[i]+ (d.top?0:vh*.1))/(vh*.7))));
-  // parallax blocks
-  if(!reduce) decos.forEach((d,i)=>{ const [st,sh,sp]=L.decos[i]; d.style.transform=`translate3d(0,${(-(st+sh/2-y-vh/2)*sp*.5).toFixed(1)}px,0)`; });
-  // nav: current section
-  let cur2=-1; L.secs.forEach((t,i)=>{ if(y+vh*.4>=t) cur2=i; }); navLinks.forEach((a,i)=>a.classList.toggle('here',i===cur2));
-  if(selT) placeSel(selFixed);
-}
-addEventListener('scroll',schedule,{passive:true});
-let rs=0; addEventListener('resize',()=>{ cancelAnimationFrame(rs); rs=requestAnimationFrame(measure); });
-mqPin.addEventListener('change',measure);
-if(document.fonts) document.fonts.ready.then(measure);
-addEventListener('load',measure);
-measure();
-
-hbBtns.forEach((b,i)=>b.addEventListener('click',()=>{
-  if(!L.pin) return; const [ct,chh]=L.crafts; const tr=L.travel||1; const p=(L.dwell/2+i/2*tr)/(tr+L.dwell);
-  scrollTo({top:ct+p*(chh-L.vh),behavior:reduce?'auto':'smooth'});
-}));
-
-/* ---------- marquee: drifts, speeds up and flips with scroll ---------- */
-(()=>{ const mq=document.getElementById('mq'); if(reduce) return; let x=0, vis=false, r=0, dir=-1, half=0;
-  const loop=()=>{ r=0; if(!vis||document.hidden) return; if(!half) half=mq.scrollWidth/2;
-    if(Math.abs(vel)>1) dir=vel>0?-1:1; const boost=Math.min(Math.abs(vel),80)*.12; vel*=.85;
-    x+=dir*(.55+boost); if(x<=-half) x+=half; if(x>0) x-=half; mq.style.transform=`translate3d(${x.toFixed(2)}px,0,0)`; r=requestAnimationFrame(loop); };
-  new IntersectionObserver(([e])=>{ vis=e.isIntersecting; if(vis&&!r) r=requestAnimationFrame(loop); }).observe(mq.parentElement);
-  document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&vis&&!r) r=requestAnimationFrame(loop); });
-  new ResizeObserver(()=>{half=0}).observe(mq);
-})();
-// decay scroll velocity even when marquee is offscreen
-setInterval(()=>{ vel*=.5; },200);
-
-/* ---------- block-selection outline around hovered controls ---------- */
-const sel=document.getElementById('sel'); let selT=null, selBox=null, selFixed=false;
-function placeSel(fresh){
-  if(!selT){ sel.classList.remove('on'); return; }
-  if(fresh || !selBox){ const r=selT.getBoundingClientRect(); selBox={x:r.left,y:r.top+scrollY,w:r.width,h:r.height}; }
-  const pad=6;
-  sel.style.transform=`translate3d(${(selBox.x-pad).toFixed(1)}px,${(selBox.y-scrollY-pad).toFixed(1)}px,0)`;
-  sel.style.width=(selBox.w+pad*2)+'px'; sel.style.height=(selBox.h+pad*2)+'px';
-}
-if(fine){
-  document.addEventListener('pointerover',e=>{ const t=e.target.closest('a,button'); if(t===selT) return;
-    const wasOn=!!selT; selT=t; if(!t){ placeSel(); return; }
-    selFixed=!!t.closest('.nav,.crafts-sticky,.hero'); sel.classList.toggle('glide',wasOn); placeSel(true); sel.classList.add('on'); if(!wasOn) requestAnimationFrame(()=>sel.classList.add('glide'));
-  });
-  document.addEventListener('pointerout',e=>{ if(selT && (!e.relatedTarget || !selT.contains(e.relatedTarget)) && !(e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest('a,button'))){ selT=null; selBox=null; placeSel(); } });
-}
-
-/* ---------- magnetic buttons ---------- */
-if(fine && !reduce) document.querySelectorAll('.mag,.hotbar button').forEach(el=>{
-  let r=null;
-  el.addEventListener('pointerenter',()=>{r=el.getBoundingClientRect()});
-  el.addEventListener('pointermove',e=>{ if(!r) return; const dx=(e.clientX-(r.left+r.width/2))/r.width, dy=(e.clientY-(r.top+r.height/2))/r.height;
-    el.style.translate=`${(dx*12).toFixed(1)}px ${(dy*10).toFixed(1)}px`; });
-  el.addEventListener('pointerleave',()=>{ r=null; el.style.translate=''; });
-});
-
-/* ---------- copy: XP-orb burst + toast ---------- */
-const toast=document.getElementById('toast'); let tt;
-function burst(el){
-  if(reduce) return; const r=el.getBoundingClientRect(); const cx=r.left+r.width/2, cy=r.top+r.height/2; const cols=['#8CC06A','#D9567F','#F6CFDB','#B8E07A'];
-  for(let i=0;i<16;i++){ const s=document.createElement('i'); s.className='orb'; s.style.left=cx+'px'; s.style.top=cy+'px'; s.style.background=cols[i%4]; document.body.appendChild(s);
-    const ang=-Math.PI/2+(Math.random()-.5)*2.4, v=70+Math.random()*90, dx=Math.cos(ang)*v, dy=Math.sin(ang)*v;
-    s.animate([{transform:'translate(-50%,-50%) scale(1)',opacity:1},{transform:`translate(calc(-50% + ${dx.toFixed(1)}px),calc(-50% + ${dy.toFixed(1)}px)) scale(1)`,opacity:1,offset:.42},{transform:`translate(calc(-50% + ${(dx*1.35).toFixed(1)}px),calc(-50% + ${(dy*.3+90).toFixed(1)}px)) scale(.3)`,opacity:0}],
-      {duration:650+Math.random()*350,easing:'cubic-bezier(.2,.7,.4,1)'}).onfinish=()=>s.remove(); }
-}
-document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{
-  const v=b.dataset.copy; let ok=true;
-  try{await navigator.clipboard.writeText(v)}catch(e){ok=false}
-  toast.textContent=ok?`Copied "${v}". Add me on Discord.`:`Discord username: ${v}`;
-  toast.classList.add('show'); b.classList.add('copied'); const act=b.querySelector('.act'); if(act) act.textContent=ok?'Copied':'Copy';
-  if(ok) burst(b); clearTimeout(tt);
-  tt=setTimeout(()=>{toast.classList.remove('show'); document.querySelectorAll('.copied').forEach(x=>{x.classList.remove('copied'); const a=x.querySelector('.act'); if(a) a.textContent='Copy';});},2600);
-}));
-
-/* ---------- pause CSS loops while offscreen ---------- */
-const offIO=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('off',!e.isIntersecting)));
-slots.forEach(el=>offIO.observe(el));
-})();
-</script>
+  <script src="main.js" defer></script>
 </body>
 </html>
