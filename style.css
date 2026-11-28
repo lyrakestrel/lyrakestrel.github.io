@@ -253,10 +253,11 @@ h1, h2, p { margin: 0; }
 .shot { margin: 0; min-width: 0; }
 .shot.wide { grid-column: span 2; }
 .shot img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; background: #1a1620; }
+.shot.wide img { aspect-ratio: 2.72 / 1; }
 .shot p { display: flex; gap: 12px; align-items: baseline; margin: 10px 0 0; color: var(--ink-2); font-size: 0.875rem; }
 .shot p strong { color: var(--ink); font-weight: 500; }
 @media (max-width: 860px) { .shots { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 520px) { .shots { grid-template-columns: 1fr; } .shot.wide { grid-column: auto; } }
+@media (max-width: 520px) { .shots { grid-template-columns: 1fr; } .shot.wide { grid-column: auto; } .shot.wide img { aspect-ratio: 4 / 3; } }
 .pieces { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: clamp(56px, 9vw, 140px); }
 .piece { width: 100%; margin: 0; }
 .piece.alt { width: min(64%, 980px); }
